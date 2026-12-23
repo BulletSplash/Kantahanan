@@ -115,3 +115,8 @@ Add your change log and AI prompts. Explain one suggestion you accepted or rejec
 @ GitHub Pages publishing settings | https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
 @ Chrome installation on Android | https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid
 @ Chrome installation on desktop | https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DDesktop
+## Licence
+Kantahanan is free to use, change and share under the [MIT License](LICENSE). Copyright (c) 2026 Lawrence Blasco and Mesias Buenafe.
+The MIT License does not cover:
+- Songs. MIDI files, recordings, lyrics and videos belong to their own owners. No MIDI songs are included in this repository: put your own files in the songs folder, and share only those you have the right to share.
+- Instrument sounds. sounds/GeneralUser-GS.sf2 is GeneralUser GS by S. Christian Collins and keeps its own licence, see [sounds/LICENSE.txt](sounds/LICENSE.txt).
