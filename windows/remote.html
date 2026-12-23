@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121126">
+<title>Kantahanan remote</title>
+<style>
+/* Kantahanan sends the colours of its theme; these are used until then. */
+:root{color-scheme:dark;--bg:#0e0e1b;--card:#19192d;--line:#393750;--rim:#55536f;--button:#30304c;--text:#f7f6ff;--soft:#c1bed6;--accent:#afffd9;--on:#142128;--focus:#ffd36e;--s2:#4936a0;--s3:#281951}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:17px system-ui;margin:0 auto;max-width:560px;padding:16px;overflow-wrap:anywhere}
+h1{font-size:22px;margin:0 0 12px;display:flex;align-items:center;gap:9px}h1 .mark{height:32px}h1 em{font-style:normal;color:var(--accent)}h2{font-size:20px;font-weight:900;margin:22px 0 8px}
+.card{background:linear-gradient(#0000004d,#0000004d),linear-gradient(160deg,var(--s2),var(--s3));color:#f7f6ff;border-radius:20px;padding:18px;text-align:center}
+#line{font-size:22px;font-weight:700;margin:8px 0;min-height:28px}
+small{color:var(--soft);font-size:14px}.card small{color:#e4e1f0}
+button,input{font:inherit}
+button{background:var(--button);color:var(--text);border:0;border-radius:14px;min-height:48px;padding:10px 14px;font-weight:600}
+button[aria-pressed=true],.primary{background:var(--accent);color:var(--on)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--focus)}
+input:not([type=range]){background:var(--card);color:var(--text);border:1px solid var(--rim);border-radius:12px;min-height:48px;padding:8px 12px;width:100%}
+select{font:inherit;background:var(--card);color:var(--text);border:1px solid var(--rim);border-radius:12px;min-height:48px;padding:8px 12px;width:100%}
+#volumeNow{flex:none;min-width:4.6ch;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}.row>*{flex:1}
+.step button{flex:0 0 56px}.step span{text-align:center}
+.item{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.item small{display:block}.item span{flex:1}
+#micBox{margin:24px 0;padding:14px;border:1px solid var(--rim);border-radius:20px;background:var(--card)}
+#micBox h2{margin:0 0 6px}#micBox p{margin:8px 0}#micBox ol{margin:8px 0;padding-left:24px}#micBox li{margin:6px 0}
+#micBox a{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:14px;padding:13px;margin-top:10px}
+#micBox button{width:100%;margin-top:8px}#micLevel{width:100%;height:12px;accent-color:var(--accent)}
+/* The queue has its own panel in the theme's colour, so that it is not mistaken for the song list. */
+#queueBox{margin:24px 0;padding:14px;border:2px solid var(--accent);border-radius:20px;background:var(--button);background:color-mix(in srgb,var(--accent) 20%,var(--bg))}
+#queueBox h2{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#queueCount{background:var(--accent);color:var(--on);border-radius:99px;padding:3px 12px;font-size:14px}
+#queue .item{gap:5px;border:0;border-radius:12px;padding:6px 8px 6px 4px;margin-top:6px;background:var(--card)}
+#queue .item span{min-width:0}
+#queue .item button{flex:none;min-width:38px;min-height:44px;padding:4px}
+.grip{width:34px;font-size:28px;line-height:44px;flex:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--soft);text-align:center}
+.sorting>*{position:relative;transition:transform .12s}
+.sorting>.dragged{z-index:2;transition:none;background:var(--button);border-radius:10px;box-shadow:0 6px 20px #0008}
+.sorting .grip{cursor:grabbing}
+[aria-disabled=true]{opacity:.35}
+/* The note that a song was queued, or that it was not. */
+#note{position:fixed;z-index:5;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,92vw);padding:14px 20px;border-radius:18px;background:var(--accent);color:var(--on);font-weight:600;box-shadow:0 8px 30px #0009;animation:rise .25s ease-out;pointer-events:none}
+#note.bad{background:#ffb4b4;color:#3b0a0a}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
+@media(prefers-reduced-motion:reduce){#note{animation:none}}
+main{padding-bottom:80px}
+/* Suggestions under the search box */
+.find{position:relative}.find input{width:100%}
+#suggest{position:absolute;z-index:4;left:0;right:0;top:calc(100% + 4px);padding:5px;border:1px solid var(--rim);border-radius:14px;background:var(--card);box-shadow:0 12px 34px #000a}
+#suggest button{display:flex;align-items:baseline;gap:10px;width:100%;min-height:46px;padding:9px 11px;border-radius:9px;background:none;color:var(--text);font-weight:600;text-align:left}
+#suggest button:is(:hover,:focus,[aria-selected=true]){background:var(--button)}
+#suggest b,#suggest small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#suggest b{flex:0 1 auto;color:inherit;min-width:0}#suggest small{flex:1 1 0;min-width:70px}
+[hidden]{display:none!important}
+</style>
+<h1><svg class="mark" viewBox="56 76 402 350" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M92 238 262 104 432 238" style="stroke:var(--accent)" stroke-width="46"/><path d="M158 196V372M388 206V372" style="stroke:var(--accent)" stroke-width="30"/></g><g style="fill:var(--accent)"><ellipse cx="121" cy="378" rx="54" ry="40" transform="rotate(-20 121 378)"/><ellipse cx="351" cy="378" rx="54" ry="40" transform="rotate(-20 351 378)"/></g><path d="M212 268V312M250 236V344M288 262V318" style="stroke:var(--focus)" stroke-width="22" stroke-linecap="round"/></svg> Kantahanan remote</h1>
+<form id="login" hidden>
+<label for="code">Enter the 6-digit code shown by Kantahanan</label>
+<div class="row"><input id="code" inputmode="numeric" autocomplete="off" maxlength="6"><button class="primary">Connect</button></div>
+</form>
+<p id="msg" role="status"></p>
+<div role="status"><div id="note" hidden></div></div>
+<main id="panel" hidden>
+<form id="nameForm"><label for="name">Your name, shown next to the songs you queue</label>
+<div class="row"><input id="name" maxlength="20" autocomplete="nickname"><button class="primary">Save</button></div><small id="nameMsg" role="alert"></small></form>
+<div id="nameShown" class="row" hidden><span>Singing as <b id="nameNow"></b></span><button id="rename" style="flex:none">Change name</button></div>
+<p></p>
+<div class="card"><small id="who"></small><br><small id="song"></small><div id="line"></div><small id="time"></small></div>
+<div class="row"><button data-c="restart">Restart</button><button class="primary" id="toggle" data-c="toggle">Play</button><button data-c="next">Next ›</button></div>
+<div class="row"><button id="random" data-c="random" aria-pressed="false">Random next: off</button><button id="repeat" data-c="repeat" aria-pressed="false">Repeat song: off</button></div>
+<div class="row step"><button data-c="key -1" aria-label="Lower the key">−</button><span id="key"></span><button data-c="key 1" aria-label="Raise the key">+</button></div>
+<div class="row step"><button data-c="tempo -1" aria-label="Slower">−</button><span id="tempo"></span><button data-c="tempo 1" aria-label="Faster">+</button></div>
+<div class="row step"><button data-c="delay -1" aria-label="Show lyrics earlier">−</button><span id="delay"></span><button data-c="delay 1" aria-label="Show lyrics later">+</button></div>
+<label class="row"><span style="flex:none">Volume</span><input id="volume" type="range" min="0" max="100"><span id="volumeNow" aria-hidden="true"></span></label>
+<section id="micBox" aria-labelledby="micTitle"><h2 id="micTitle">Microphone</h2>
+<p id="micText" role="status">Sing into this phone. Your voice plays on Kantahanan and is not recorded.</p>
+<div id="micHelp" hidden>
+<p>The microphone needs a secure page. Your phone will then warn that the connection is <b>not private</b>. That is expected here: the page comes from your own Kantahanan, not from a website.</p>
+<ol><li><b>Android:</b> press Advanced, then Proceed.</li><li><b>iPhone:</b> press Show Details, then visit this website.</li><li>Come back to this part of the page and press Start microphone.</li></ol>
+<p><small>Do this only for the address of your own Kantahanan at home: <b id="micAddress"></b></small></p>
+<a id="micLink" class="primary">Continue</a></div>
+<button id="micStart" class="primary">Use this phone as a microphone</button>
+<div id="micOn" hidden><progress id="micLevel" max="1" value="0" aria-label="Microphone level"></progress>
+<label class="row"><span style="flex:none">Voice volume</span><input id="micVolume" type="range" min="0" max="100" value="70"><span id="micVolumeNow" style="flex:none;min-width:4.6ch;text-align:right" aria-hidden="true">70%</span></label>
+<div class="row"><button id="micMute" aria-pressed="false">Mute</button><button id="micStop">Turn off</button></div>
+<p><small>If you hear a howl, lower the volume or move away from the speakers. Keep this page open.</small></p></div>
+</section>
+<section id="queueBox" aria-labelledby="queueTitle"><h2><span id="queueTitle">Song queue</span><span id="queueCount"></span></h2><small id="queueHelp"></small><div id="queue"></div></section>
+<h2>All songs</h2><div class="find"><input id="search" type="search" placeholder="Search or type a song number" aria-label="Search songs" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest"><div id="suggest" role="listbox" aria-label="Suggestions" hidden></div></div>
+<div class="row"><select id="genre" aria-label="Genre"><option value="">All genres</option></select></div>
+<div id="songs"></div>
+<p style="text-align:center"><small>Kantahanan was made by <b>Lawrence Blasco and Mesias Buenafe</b>.</small></p>
+</main>
+<script src="genres.js"></script>
+<script src="core.js"></script>
+<script>
+let code='', library=[], version=-1, queueText='', queue=[], playing
+try{code=sessionStorage.code||''}catch{}
+// Kantahanan's QR code opens this page with the 6-digit code after #. Use it, then remove it from the address bar.
+function codeFromLink(){
+  const [,found,number,name]=location.hash.match(/^#(\d{6})(?:\/([1-9]\d{8})\/([\w%.~-]{0,240}))?$/)||[]
+  if(!found)return
+  code=found
+  // The secure page is a different page to the browser, so the first one hands over who this is.
+  if(number)try{remember('phone',number);if(name)remember('name',decodeURIComponent(name))}catch{}
+  try{sessionStorage.code=code}catch{}
+  history.replaceState(null,'','/')
+}
+codeFromLink()
+addEventListener('hashchange',()=>{codeFromLink();update()})
+async function ask(path,body){
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',body,headers:{'X-Kanta-Code':code},cache:'no-store'})
+  if(r.status===403||r.status===429)throw Error(r.status===429?'Too many wrong codes.':'wrong')
+  if(!r.ok)throw Error('Kantahanan is not responding.')
+  return r.json()
+}
+// The colours of Kantahanan's theme. They are kept, so that the page opens with the right ones next time.
+let coloursText=''
+function showColours(colours){
+  const text=JSON.stringify(colours||{})
+  if(text===coloursText||!colours)return
+  coloursText=text
+  const root=document.documentElement
+  for(const [name,value] of Object.entries(colours))
+    if(/^[a-z]+\d?$/.test(name)&&/^(#[0-9a-f]{3,8}|hsl\([\d .%]+\))$/i.test(value))root.style.setProperty('--'+name,value)
+  const [r,g,b]=(getComputedStyle(document.body).backgroundColor.match(/\d+/g)||[]).map(Number)
+  root.style.colorScheme=r+g+b>380?'light':'dark'
+  document.querySelector('meta[name=theme-color]').content=colours.bg
+  remember('colours',text)
+}
+showColours(recallJson('colours'))
+// This phone's name, and a random number so that Kantahanan can tell phones apart.
+let me=recall('name')||'', phone=recall('phone')||''
+if(!/^[1-9]\d{8}$/.test(phone)){phone=String(1e8+Math.floor(Math.random()*9e8));remember('phone',phone)}
+function showName(edit){
+  el('nameForm').hidden=!edit;el('nameShown').hidden=edit
+  el('nameNow').textContent=me;el('name').value=me;el('nameMsg').textContent=''
+}
+async function send(c){
+  if(c.startsWith('add ')){
+    if(!me){showName(true);el('nameMsg').textContent='Type your name first, then queue the song.';el('name').focus();return}
+    c+=' '+phone+' '+coded(me)
+  }
+  try{await ask('command',c);setTimeout(update,250);return true}catch(e){problem(e)}
+}
+let noteTimer
+function showNote(text,bad){
+  const note=el('note')
+  note.hidden=true;void note.offsetWidth
+  note.textContent=text;note.className=bad?'bad':'';note.hidden=false
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note.hidden=true},bad?6000:3500)
+}
+// Songs this phone has sent. The note appears only once Kantahanan itself says that the song is in its queue.
+let sent=[]
+async function add(song){
+  const wait={song,after:Math.max(0,...queue.map(q=>q.ticket)),wasPlaying:playing===song.id,until:Date.now()+7000}
+  sent.push(wait);markSongs()
+  if(!await send('add '+song.id)){
+    sent=sent.filter(w=>w!==wait);markSongs()
+    if(me)showNote('Not queued: '+song.title+'. Try again.',true)
+  }
+}
+function checkSent(){
+  sent=sent.filter(w=>{
+    const place=queue.findIndex(q=>q.id===w.song.id&&q.ticket>w.after)
+    if(place>=0)showNote('✓ Queued: '+w.song.title+(place?' • number '+(place+1)+' in the queue':' • next in the queue'))
+    else if(playing===w.song.id&&!w.wasPlaying)showNote('✓ Playing now: '+w.song.title)
+    else if(Date.now()>w.until)showNote('Not queued: '+w.song.title+'. Kantahanan did not answer. Try again.',true)
+    else return true
+  })
+  markSongs()
+}
+let songButtons=[]
+function markSongs(){
+  for(const [song,b] of songButtons){
+    const place=queue.findIndex(q=>q.id===song.id)+1, busy=sent.some(w=>w.song.id===song.id)
+    b.textContent=busy?'Sending…':place?'✓ Queued':'+ Queue'
+    b.className=place&&!busy?'primary':''
+    b.disabled=busy
+    b.setAttribute('aria-label',busy?'Sending '+song.title:place?song.title+' is number '+place+' in the queue. Press to add it again':'Queue '+song.title)
+  }
+}
+function row(name,detail,label,text,c){
+  return make('div',{className:'item'},make('span',{},name,make('small',{textContent:detail})),
+    make('button',{textContent:text,label,onclick:typeof c==='string'?()=>send(c):c}))
+}
+// ---------- The queue ----------
+// A move shows at once. Kantahanan needs a moment to do the same, so its old order is ignored until then.
+let held=null
+const orderOf=list=>list.map(q=>q.ticket).join()
+function queueFrom(list){
+  if(held&&(orderOf(list)===held.order||Date.now()>held.until))held=null
+  return held?queue:list
+}
+async function moveQueued(id,before){
+  if(!placeBefore(queue,id,before))return
+  held={order:orderOf(queue),until:Date.now()+3000}
+  showQueue()
+  if(!await send('move '+id+' '+before))held=null
+}
+function shiftQueued(id,step){
+  const before=ticketBeside(queue,id,step)
+  if(before!==null)moveQueued(id,before)
+}
+let shown=[]
+const sorting=sortable(el('queue'),(from,to)=>{
+  if(from!==to)moveQueued(shown[from].ticket,ticketAfter(shown,from,to))
+  showQueue()
+})
+function showQueue(){
+  const text=JSON.stringify(queue)
+  if(text===queueText||sorting())return
+  queueText=text;shown=[...queue]
+  el('queueCount').textContent=queue.length+(queue.length===1?' song':' songs')
+  el('queueHelp').textContent=queue.length>1?'Drag ≡ or use the arrows to change the order.':queue.length?'':'No songs yet. Choose one below.'
+  redraw(el('queue'),queue.map((q,i)=>{
+    const div=row((i+1)+'. '+q.name,q.by?'Queued by '+q.by:'','Remove '+q.name,'×','remove '+q.ticket)
+    div.prepend(make('b',{className:'grip',textContent:'≡',ariaHidden:'true'}))
+    for(const [step,sign,name] of [[-1,'↑','up'],[1,'↓','down']])
+      div.lastChild.before(make('button',{textContent:sign,mark:name+q.ticket,label:'Move '+name+' '+q.name,
+        ariaDisabled:String(step<0?!i:i===queue.length-1),onclick:()=>shiftQueued(q.ticket,step)}))
+    return div
+  }))
+}
+const typed=typedSearch()
+function showSongs(){
+  const genre=el('genre').value, found=typed(genre?library.filter(s=>s.genres.split(' ').includes(genre==='none'?'':genre)):library,el('search').value)
+  songButtons=[]
+  el('songs').replaceChildren(...found.slice(0,100).map(s=>{
+    const div=row((s.favorite?'★ ':'')+s.title,s.number+(s.artist?' · '+s.artist:''),'','',()=>add(s))
+    songButtons.push([s,div.lastChild])
+    return div
+  }))
+  markSongs()
+  return found
+}
+// After too many wrong codes Kantahanan refuses new ones for 10 seconds. Count down, so that nobody has to guess when to try again.
+let waiting
+function waitForCode(seconds){
+  const button=el('login').querySelector('button')
+  clearTimeout(waiting)
+  button.disabled=seconds>0
+  button.textContent=seconds>0?'Wait '+seconds:'Connect'
+  el('msg').textContent=seconds>0?'Too many wrong codes. Wait 10 seconds, then try again.':'You can try again now.'
+  if(seconds>0)waiting=setTimeout(()=>waitForCode(seconds-1),1000)
+}
+function problem(e){
+  if(e.message==='wrong'||/^Too many/.test(e.message)){
+    el('msg').textContent=e.message==='wrong'?(code?'That code is not right.':''):e.message
+    code='';el('login').hidden=false;el('panel').hidden=true
+    if(e.message!=='wrong')waitForCode(10)
+  }else el('msg').textContent='Cannot reach Kantahanan. Check that it is open and the remote is on.'
+}
+async function update(){
+  if(!code)return
+  try{
+    const s=await ask('state')
+    el('login').hidden=true;el('panel').hidden=false;el('msg').textContent=''
+    if(s.version!==version){library=await ask('library');version=s.version;showSongs()}
+    const p=s.player
+    if(!p)return
+    showColours(p.colours)
+    playing=p.id;queue=queueFrom(p.queue)
+    checkSent();checkMic(p.mics)
+    el('who').textContent=p.by?'Singing now: '+p.by:'';el('song').textContent=p.song;el('line').textContent=p.line
+    el('time').textContent=clock(p.time)+' / '+clock(p.total)
+    el('toggle').textContent=p.playing?'Pause':'Play'
+    for(const [id,name] of [['random','Random next'],['repeat','Repeat song']]){el(id).textContent=name+': '+(p[id]?'on':'off');el(id).setAttribute('aria-pressed',String(!!p[id]))}
+    el('key').textContent='Key '+(p.key>0?'+':'')+p.key
+    el('tempo').textContent='Speed '+p.tempo+'%'
+    el('delay').textContent='Lyric delay '+p.delay+' ms'
+    if(document.activeElement!==el('volume')){el('volume').value=p.volume;showVolume()}
+    showQueue()
+  }catch(e){problem(e);checkSent()}
+}
+// ---------- This phone as a microphone ----------
+// The voice goes straight to Kantahanan's page over Wi-Fi (WebRTC). Browsers allow the microphone only on https pages.
+let mic=null
+const micSay=text=>{el('micText').textContent=text}
+function showMic(){
+  const on=!!mic?.on
+  el('micStart').hidden=!!mic;el('micOn').hidden=!on
+  if(isSecureContext)el('micStart').textContent='Start microphone'
+}
+async function micStart(){
+  if(!isSecureContext||!navigator.mediaDevices){
+    const address='https://'+location.hostname+':'+(Number(location.port)+1)+'/'
+    el('micAddress').textContent=address
+    el('micLink').href=address+'#'+code+'/'+phone+'/'+coded(me)
+    el('micHelp').hidden=false;el('micStart').hidden=true
+    return
+  }
+  if(!me){showName(true);el('nameMsg').textContent='Type your name first, then start the microphone.';el('name').focus();return}
+  const mine=mic={}
+  showMic();micSay('Connecting…')
+  try{
+    // Phones change the voice for calls. Singing needs it as it is.
+    mine.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})
+    const track=mine.stream.getAudioTracks()[0], pc=mine.pc=new RTCPeerConnection()
+    track.onended=()=>micStop('The phone stopped the microphone.',mine)
+    try{track.contentHint='music'}catch{}
+    pc.addTrack(track,mine.stream)
+    pc.onconnectionstatechange=()=>{
+      if(pc.connectionState==='connected'&&mic===mine){
+        mine.on=true;mine.since=Date.now()
+        showMic();micSay('Microphone on. Sing!')
+        send('micvol '+phone+' '+el('micVolume').value);showLevel(mine)
+      }
+      if(pc.connectionState==='failed')micStop('The connection was lost. Start the microphone again.',mine)
+    }
+    await pc.setLocalDescription(await pc.createOffer())
+    await gathered(pc)
+    await ask('command','name '+phone+' '+coded(me))
+    await ask('mic',phone+' '+btoa(pc.localDescription.sdp))
+    let answer=''
+    for(let i=0;i<30&&!answer&&mic===mine;i++){await new Promise(r=>setTimeout(r,300));answer=await ask('mic/answer',phone)}
+    if(mic!==mine)return
+    if(answer==='full')return micStop('Four phones are microphones already. Turn one off first.',mine)
+    if(!answer)return micStop('Kantahanan did not answer. Check that it is open, then try again.',mine)
+    await pc.setRemoteDescription({type:'answer',sdp:atob(answer)})
+    setTimeout(()=>{if(mic===mine&&!mine.on)micStop('The voice could not reach Kantahanan. Check that both are on the same Wi-Fi and not on a guest network.',mine)},15000)
+    try{mine.awake=await navigator.wakeLock.request('screen')}catch{}
+  }catch(e){
+    micStop(e.name==='NotAllowedError'?'The microphone is blocked. Allow it for this page in the settings of your browser.':e.name==='NotFoundError'?'This phone has no microphone.':'The microphone could not start. Try again.',mine)
+  }
+}
+function micStop(text,which=mic){
+  if(!which||which!==mic)return
+  mic=null
+  which.stream?.getTracks().forEach(t=>t.stop())
+  which.pc?.close();which.sound?.close();which.awake?.release().catch(()=>{})
+  if(which.pc)fetch('/api/command',{method:'POST',body:'micoff '+phone,headers:{'X-Kanta-Code':code},keepalive:true}).catch(()=>{})
+  el('micMute').setAttribute('aria-pressed','false');el('micMute').textContent='Mute'
+  showMic();micSay(text)
+}
+function showLevel(mine){
+  const ctx=mine.sound=new AudioContext(), meter=ctx.createAnalyser(), wave=new Float32Array(1024)
+  ctx.createMediaStreamSource(mine.stream).connect(meter)
+  const draw=()=>{
+    if(mic!==mine)return
+    meter.getFloatTimeDomainData(wave)
+    el('micLevel').value=meterLevel(wave)
+    setTimeout(draw,80)
+  }
+  draw()
+}
+// Kantahanan turned this microphone off, or was opened again.
+function checkMic(mics){if(mic?.on&&mics&&!mics.includes(phone)&&Date.now()-mic.since>4000)micStop('Kantahanan turned this microphone off.')}
+el('micStart').onclick=micStart
+el('micStop').onclick=()=>micStop('Microphone off.')
+el('micMute').onclick=()=>{
+  const track=mic?.stream?.getAudioTracks()[0]
+  if(!track)return
+  track.enabled=!track.enabled
+  el('micMute').setAttribute('aria-pressed',String(!track.enabled));el('micMute').textContent=track.enabled?'Mute':'Muted'
+  micSay(track.enabled?'Microphone on. Sing!':'Muted. Press the button again to sing.')
+}
+el('micVolume').oninput=()=>{el('micVolumeNow').textContent=el('micVolume').value+'%'}
+{const v=Number(recall('micVolume')??70);if(v>=0&&v<=100){el('micVolume').value=v;el('micVolumeNow').textContent=v+'%'}} // as last time
+el('micVolume').onchange=()=>{remember('micVolume',el('micVolume').value);send('micvol '+phone+' '+el('micVolume').value)}
+addEventListener('pagehide',()=>micStop('Microphone off.'))
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&mic?.on)try{mic.awake=await navigator.wakeLock.request('screen')}catch{}})
+showMic()
+el('login').onsubmit=e=>{e.preventDefault();if(el('login').querySelector('button').disabled)return;code=el('code').value.trim();try{sessionStorage.code=code}catch{};update()}
+el('nameForm').onsubmit=e=>{
+  e.preventDefault()
+  const name=el('name').value.trim()
+  if(!name)return void(el('nameMsg').textContent='Type a name first.')
+  me=name.isWellFormed?.()===false?name.toWellFormed():name
+  remember('name',me)
+  showName(false)
+  send('name '+phone+' '+coded(me))
+}
+el('rename').onclick=()=>{showName(true);el('name').focus();el('name').select()}
+showName(!me)
+for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>send(b.dataset.c)
+const showVolume=()=>{el('volumeNow').textContent=el('volume').value+'%'}
+el('volume').oninput=showVolume
+el('volume').onchange=()=>{send('volume '+el('volume').value);el('volume').blur()}
+el('genre').onchange=showSongs
+const suggest=suggestBox(el('search'),el('suggest'),()=>{showSongs();el('search').blur()})
+el('search').oninput=()=>suggest(showSongs())
+fillMenu(el('genre'),[['','All genres'],...Object.entries({...GENRES,none:'Not sorted yet'})])
+if(!code)el('login').hidden=false
+update();setInterval(update,1000)
+</script>
+</html>

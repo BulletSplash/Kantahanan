@@ -1,0 +1,34 @@
+# ---------- Private: never share ----------
+# The key that signs Android updates. Keep your own backup of it.
+android/signing/
+*.jks
+*.keystore
+password.txt
+.env
+
+# ---------- Your own songs ----------
+# Only the list of languages is needed to build the app.
+songs/*
+!songs/languages.json
+*.mid
+*.midi
+*.kar
+*.mp3
+
+# ---------- Made by the build scripts, too large for Git ----------
+build/
+dist/
+*.apk
+*.exe
+*.zip
+Kantahanan-Data/
+
+# ---------- Clutter from Windows, macOS and editors ----------
+Thumbs.db
+desktop.ini
+.DS_Store
+.vs/
+.vscode/
+.claude/settings.local.json
+*.log
+*.tmp

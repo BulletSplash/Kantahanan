@@ -1,0 +1,24 @@
+KANTAHANAN KARAOKE - no installing needed
+
+HOW TO USE
+1. Copy this whole folder to a USB drive or any folder on a Windows PC.
+2. Open the folder and double-click Kantahanan.exe.
+3. When you finish, close the Kantahanan window and wait about 10 seconds.
+   Then use "Safely remove" before you unplug the USB drive.
+
+GOOD TO KNOW
+- Kantahanan-Songbook.pdf lists all songs with their numbers.
+- Keep all files together. Kantahanan.exe does not work alone.
+- Your own songs, playlists and scores are saved in the folder
+  Kantahanan-Data. Do not delete it. It appears after the first start.
+- Close the installed Kantahanan first if this PC has it. Only one can be
+  open at a time, and each has its own playlists and scores.
+- It needs Microsoft Edge or Google Chrome. Windows 10 and 11 have Edge.
+- The songs work without internet. Only YouTube videos need it.
+- To use a phone as remote, Windows may ask to allow Kantahanan on the
+  network. Choose Allow.
+
+UPDATING
+Copy the new files over the old ones and keep the Kantahanan-Data folder.
+
+Made by Lawrence Blasco and Mesias Buenafe

@@ -1,0 +1,2301 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121126">
+<title>KANTAHANAN • Karaoke</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="192.png?v=3">
+<style>
+:root{color-scheme:dark;--ink:255 255 255;--font:40px;--side:0%;--focus:#ffd36e
+;--bg:#0e0e1b;--card:#19192d;--edge:#31314b;--line:#393750;--rim:#55536f;--button:#30304c;--text:#f7f6ff;--soft:#c1bed6;--accent:#afffd9;--on:#142128;--glow:#afffd9;--s1:#eb686f;--s2:#4936a0;--s3:#281951}
+[data-theme=ocean]{--bg:#071621;--card:#0d2433;--edge:#1d3d52;--line:#23465c;--rim:#47708a;--button:#1b3e54;--soft:#b5cbd9;--accent:#8be9ff;--on:#06222e;--glow:#8be9ff;--s1:#1fb5a8;--s2:#1f5fae;--s3:#0b2a52}
+[data-theme=forest]{--bg:#0b1610;--card:#13241a;--edge:#264233;--line:#2b4a39;--rim:#4f7560;--button:#224532;--soft:#bcd1c4;--accent:#c4f58c;--on:#15240b;--glow:#c4f58c;--s1:#c9a227;--s2:#1f7a55;--s3:#103a2b}
+[data-theme=sunset]{--bg:#1b0f14;--card:#2b181f;--edge:#4b2b35;--line:#543039;--rim:#86545f;--button:#4d2a35;--soft:#dfc3c4;--accent:#ffc98a;--on:#2d1608;--glow:#ffd9a0;--s1:#ff9a3c;--s2:#a02c6b;--s3:#5a1a3f}
+[data-theme=rose]{--bg:#1a0f1a;--card:#291729;--edge:#472a47;--line:#4f2f4f;--rim:#815481;--button:#472846;--soft:#dcc4dc;--accent:#ffb3dc;--on:#301024;--glow:#ffc4e4;--s1:#ff6fa5;--s2:#7a3fb5;--s3:#4a1a55}
+[data-theme=gold]{--bg:#000;--card:#101010;--edge:#2c2c2c;--line:#303030;--rim:#5e5e5e;--button:#262626;--soft:#c4c4c4;--accent:#ffd667;--on:#241b00;--glow:#ffd667;--s1:#2b2104;--s2:#161616;--s3:#000}
+[data-theme=light]{color-scheme:light;--bg:#eceaf4;--card:#fff;--edge:#d3d0e2;--line:#dcd9e8;--rim:#8d89a6;--button:#e3e0f0;--text:#1d1a33;--soft:#56526e;--accent:#0b6b4b;--on:#fff;--focus:#b35c00}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:16px system-ui;margin:0}
+main{max-width:1150px;margin:auto;padding:3vw}
+header,.row,footer{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;margin-bottom:26px}
+strong{font-size:26px;letter-spacing:-1px}
+.logo{display:flex;align-items:center;gap:10px}.logo .mark{height:36px}.logo .word{height:25px}
+@media(max-width:800px){.logo{gap:7px}.logo .mark{height:30px}.logo .word{height:17px}}
+@media(max-width:385px){.logo .mark{height:26px}.logo .word{height:14px}}
+em{font-style:normal;color:var(--accent)}
+small,label,footer{color:var(--soft);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px}
+section,aside{background:var(--card);border:1px solid var(--edge);border-radius:24px;overflow:hidden}
+#stage{background:var(--s3);overflow:hidden;isolation:isolate;text-align:center;padding:32px 5%;min-height:335px;display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere}
+/* The YouTube video: sizeVideo puts it in the middle of the box. Clicks and touches go through it, so only Kantahanan's buttons control it. */
+#screen{position:absolute;pointer-events:none}
+#screen,#vBox{overflow:hidden;border-radius:2.8125%/5%} /* round corners: 5% of the height in both directions */
+#stage.video:not(:fullscreen){min-height:max(290px,min(62vh,420px))!important}
+.tall #stage.video:not(:fullscreen){min-height:290px!important}
+@media(max-width:800px){#stage.video:not(:fullscreen){min-height:332px!important}}
+@media(min-width:1100px) and (min-height:680px){html:not(.tv) #stage.video:not(:fullscreen){min-height:290px!important}}
+#outside{position:absolute;inset:64px 5% 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px}
+#outside a{padding:13px 24px;border-radius:14px;background:var(--accent);color:var(--on);font-weight:700;text-decoration:none}
+iframe{display:block;width:100%;height:100%;border:0}
+#vBox{aspect-ratio:16/9;margin-top:14px}
+button:disabled{opacity:.45;cursor:default;filter:none}
+/* Slowly drifting colours behind the lyrics, darkened so that white words stay easy to read. */
+#stage::before,#stage::after{content:"";position:absolute;pointer-events:none}
+#stage::before{z-index:-2;left:50%;top:50%;width:max(150vw,150vh);height:max(150vw,150vh);margin:calc(max(150vw,150vh)/-2) 0 0 calc(max(150vw,150vh)/-2);background:radial-gradient(circle at 38% 40%,var(--s1),transparent 24%),radial-gradient(circle at 63% 42%,var(--s2),transparent 30%),radial-gradient(circle at 60% 64%,var(--s1),transparent 20%),radial-gradient(circle at 36% 63%,var(--s2),transparent 28%);animation:drift 70s linear infinite}
+#stage::after{z-index:-1;inset:0;background:#0000004d}
+/* Your own picture or video takes the place of the colours. Settings decides how dark it is. */
+#backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none}
+#backdrop>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--s3);animation:appear 1.5s} /* the next one fades in on top of the last */
+@keyframes appear{from{opacity:0}}
+.pictured #stage::before{display:none}
+.pictured #stage::after{background:rgb(0 0 0/var(--dim))}
+@keyframes drift{to{transform:rotate(1turn)}}
+/* The lyrics: a list that moves so that the sung line is always in the middle of the box. sizeWords sets --font. */
+#words{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 66px,#000 36%,#000 64%,transparent calc(100% - 22px));mask-image:linear-gradient(transparent 66px,#000 36%,#000 64%,transparent calc(100% - 22px))}
+#roll{position:absolute;left:0;right:0;top:0;padding:0 calc(5% + var(--side));font-size:var(--font);font-weight:700;line-height:1.18;letter-spacing:-.02em;transition:transform .65s cubic-bezier(.22,.9,.24,1);will-change:transform}
+/* --ink is the colour of the lyrics, chosen in Settings: red, green and blue, so that parts of it can be see-through. */
+.lyric{padding:.24em 0;color:rgb(var(--ink));opacity:.3;transform:scale(.94);filter:blur(var(--blur,3px));transition:opacity .45s,transform .45s,filter .45s;white-space:pre-wrap;user-select:none;visibility:hidden}
+.lyric.near{visibility:visible}
+.lyric.soon{opacity:.6}
+.lyric.on{opacity:1;transform:none;filter:none}
+.lyric[data-at]{cursor:pointer}
+.lyric[data-at]:not(.on):hover{opacity:.8;filter:none}
+.lyric.note{font-size:.55em}
+/* The colour of a word is a background, which ends at the edge of its box. The padding makes room for the tails of g, j, p, q and y; the margin takes the space back. */
+#roll .word{display:inline-block;padding:.2em .1em;margin:-.2em -.1em;max-width:calc(100% + .2em);white-space:pre-wrap;transition:transform .35s}
+.on .word{background:linear-gradient(90deg,rgb(var(--ink)) calc(var(--sung)*1.25 - 25%),rgb(var(--ink)/.38) calc(var(--sung)*1.25));background-clip:text;-webkit-background-clip:text;color:transparent}
+.on .word.begun{transform:translateY(-.045em);filter:drop-shadow(0 0 .16em rgb(var(--ink)/.44))}
+/* An outline, chosen in Settings: the word itself is drawn thick in the outline's colour, and once more on top in the colour of the lyrics.
+   Words not sung yet are then solid (--faint), because the outline would show through. */
+.outlined #roll .word{position:relative;color:rgb(var(--line-ink));background:none;-webkit-text-stroke:calc(var(--thick)*.02em) rgb(var(--line-ink));stroke-linejoin:round}
+.outlined #roll .word::after{content:attr(data-text);content:attr(data-text)/"";position:absolute;inset:0;padding:inherit;color:rgb(var(--ink));-webkit-text-stroke:0}
+.outlined #roll .on .word::after{background:linear-gradient(90deg,rgb(var(--ink)) calc(var(--sung)*1.25 - 25%),rgb(var(--faint)) calc(var(--sung)*1.25));background-clip:text;-webkit-background-clip:text;color:transparent}
+.outlined .count{-webkit-text-stroke:calc(var(--thick)*.02em) rgb(var(--line-ink));paint-order:stroke fill}
+.outlined .dots b{box-shadow:0 0 0 calc(var(--thick)*.01em) rgb(var(--line-ink))}
+.dots{height:1.1em;display:flex;gap:.3em;align-items:center;justify-content:center;opacity:0}
+/* Settings: a number that counts down, in place of the dots */
+.dots .count{display:none;font-variant-numeric:tabular-nums}
+.numbers .dots b{display:none}.numbers .dots .count{display:block}
+.dots b{width:.36em;height:.36em;border-radius:50%;background:rgb(var(--ink));opacity:calc(.25 + .75*var(--full,0));transform:scale(calc(.8 + .3*var(--full,0)))}
+.tv .lyric,.tv .on .word.begun{filter:none}
+.tv #stage::before{animation:none}
+/* Simple lyrics, for slow devices: only the line to sing and the next one, and nothing that moves, blurs, glows or fades. */
+.lite #stage::before{inset:0;width:auto;height:auto;margin:0;background:linear-gradient(160deg,var(--s2),var(--s3));animation:none}
+.lite #words{-webkit-mask-image:none;mask-image:none}
+.lite #roll{transition:none;will-change:auto}
+.lite .lyric{transition:none;transform:none;filter:none}
+.lite .lyric:not(.on,.soon){visibility:hidden}
+.lite .word,.lite .on .word.begun{transition:none;transform:none;filter:none}
+@media(prefers-reduced-motion:reduce){#stage::before{animation:none}#roll,.lyric,.word{transition:none}}
+#stage{position:relative;color:#f7f6ff;color-scheme:dark;--text:#f7f6ff;--accent:var(--glow);--on:#142128;--focus:#ffd36e} /* the lyrics stay light on dark in every theme */
+#grip{position:absolute;right:4px;bottom:4px;min-height:0;width:34px;height:34px;padding:0;border-radius:10px;background:none;cursor:nwse-resize;touch-action:none;opacity:.7}
+#grip::before{content:"";position:absolute;right:8px;bottom:8px;width:14px;height:14px;background:repeating-linear-gradient(135deg,transparent 0 3px,#fff 3px 5px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+#grip:hover{opacity:1}
+.resizing #roll{transition:none} /* the lyrics stay in the middle while the box changes */
+:is(#stage:fullscreen,.tv) #grip{display:none}
+.tall #stage:not(:fullscreen){min-height:0;height:clamp(230px,var(--tall),90vh);flex:none}
+.noBars #meter{display:none}
+#song{font-weight:900}
+#meter{flex:none;margin-top:auto;display:flex;gap:4px;align-items:center;justify-content:center;height:36px}
+i{width:4px;background:var(--accent);border-radius:9px}
+.playing i{animation:pulse .65s alternate infinite}
+@keyframes pulse{to{transform:scaleY(.25)}}
+@media(prefers-reduced-motion:reduce){.playing i{animation:none}}
+.tv .playing i{animation:none} /* TVs are slow: leave their time for making the music */
+.controls,aside,#library{padding:22px}
+button,input,select{font:inherit;max-width:100%;accent-color:var(--accent)}
+button{background:var(--button);border:none;border-radius:14px;color:var(--text);min-height:44px;padding:10px 16px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.18)}
+button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.primary{background:var(--accent);color:var(--on)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input:not([type=range],[type=checkbox],[type=file]),select{background:var(--bg);border:1px solid var(--rim);border-radius:12px;color:var(--text);min-height:44px;padding:8px 12px}
+#play{width:105px}
+#random,#repeat{font-size:14px;min-width:134px;padding:8px}
+/* When the row is too narrow, both go together on a line below. */
+.controls{container-type:inline-size}
+@container(max-width:568px){html:not(.icons) #transport::before{content:"";order:1;flex-basis:100%;margin-top:-8px}html:not(.icons) #random{order:1}html:not(.icons) #repeat{order:2}}
+#seek{flex:1;min-width:0}
+.center{justify-content:center;margin-top:16px;flex-wrap:wrap;gap:8px}
+.group{display:flex;align-items:center;gap:8px;margin:0 8px}
+.group small{min-width:112px;text-align:center}
+.group label{margin:0;display:flex;align-items:center;gap:8px}
+.value{flex:none;min-width:4.6ch;text-align:right;font-variant-numeric:tabular-nums} /* the number beside a slider; as wide as 100%, so that nothing moves */
+h2{margin:0 0 6px;font-size:25px;font-weight:900;letter-spacing:-.01em;line-height:1.2}
+h3{margin:30px 0 0;padding-top:20px;border-top:2px solid var(--line);color:var(--accent);font-size:20px;font-weight:900;line-height:1.2}
+label{display:block;margin:19px 0 6px}
+input[type=file]{width:100%;font-size:14px}
+input::file-selector-button{background:var(--button);border:0;border-radius:9px;padding:11px;color:var(--text);cursor:pointer}
+#queue,#songs{overflow-wrap:anywhere}
+:is(#queue,#backgrounds) small{display:block}
+#queue div,#backgrounds div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0;gap:6px}
+:is(#queue,#backgrounds) span{flex:1;min-width:0}
+#backgrounds{overflow-wrap:anywhere;margin-top:10px}
+/* Drag a queued song by its grip, or use the arrows. The phone page has the same rules. */
+:is(#queue,#backgrounds) .grip{flex:none;width:30px;font-size:24px;line-height:36px}
+.grip{flex:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--soft);text-align:center}
+.sorting>*{position:relative;transition:transform .12s}
+.sorting>.dragged{z-index:2;transition:none;background:var(--button);border-radius:10px;box-shadow:0 6px 20px #0008}
+.sorting .grip{cursor:grabbing}
+[aria-disabled=true]{opacity:.35}
+/* The library is a table. It slides sideways when a name is long; the number and the buttons stay in sight. */
+#songs{margin-top:14px;max-height:520px;overflow:auto;scroll-padding-top:36px;container:songs/inline-size}
+#songs table{width:100%;border-spacing:0;user-select:none}
+#songs :is(th,td){padding:6px 14px 6px 0;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+#songs tr{background:var(--card)}
+#songs tbody tr:nth-child(even){background:color-mix(in srgb,var(--card),var(--button) 28%)}
+#songs th{position:sticky;top:0;z-index:2;background:var(--card);color:var(--soft);font-size:14px;font-weight:800}
+#songs td:not(.title){color:var(--soft);font-size:14px}
+#songs .no{position:sticky;left:0;z-index:1;background:inherit;padding-left:6px}
+#songs td.no,#songs small b{color:var(--accent);font-size:16px;font-weight:bold;font-variant-numeric:tabular-nums}
+#songs .tools{position:sticky;right:0;z-index:1;background:inherit;padding:6px 6px 6px 10px;box-shadow:-10px 0 10px -10px #0008}
+#songs th:is(.no,.tools){z-index:3;background:var(--card)}
+#songs th.tools{color:transparent} /* only for screen readers */
+#songs .tools div{display:flex;gap:6px;justify-content:flex-end}
+#songs small{display:none}
+#songs small b{display:none;font-size:14px;margin-right:8px}
+#more{position:sticky;left:0;margin-top:10px}
+#pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#pager button{font-size:14px;padding:5px 12px;min-height:36px;white-space:nowrap}
+#count{flex:1;text-align:center}
+.slides{cursor:grab}.sliding,.sliding *{cursor:grabbing!important}
+@container songs (max-width:640px){#songs .artist{display:none}#songs small{display:block}}
+/* On a phone the number stands under the title. In a playlist the buttons for the order take more room, so they slide along. */
+@container songs (max-width:380px){#songs .no{display:none}#songs small b{display:inline}#songs .title{padding-left:6px}}
+@container songs (max-width:480px){#songs .ordered .tools{position:static;box-shadow:none}}
+.tv #songs td:not(.no){white-space:normal} /* a remote cannot slide: long names take more lines */
+#library{margin-top:22px}
+#library .row{flex-wrap:wrap}
+/* Suggestions under the search box */
+.find{position:relative;flex:1 1 100%}.find input{width:100%}
+#suggest{position:absolute;z-index:4;left:0;right:0;top:calc(100% + 4px);padding:5px;border:1px solid var(--rim);border-radius:14px;background:var(--card);box-shadow:0 12px 34px #000a}
+#suggest button{display:flex;align-items:baseline;gap:10px;width:100%;min-height:36px;padding:6px 11px;border-radius:9px;background:none;color:var(--text);font-weight:600;text-align:left}
+#suggest button:is(:hover,:focus,[aria-selected=true]){background:var(--button)}
+#suggest b,#suggest small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#suggest b{flex:0 1 auto;color:inherit;min-width:0}#suggest small{flex:1 1 0;min-width:70px}
+#numberForm{display:flex;gap:8px}
+#number{flex:1;min-width:0}
+#numberForm button{white-space:nowrap}
+.made{margin:16px 0 0}
+footer{margin-top:18px;justify-content:space-between;flex-wrap:wrap}
+#msg{color:var(--accent)}
+#micRow{border-top:1px solid var(--line);padding-top:16px}
+#device{max-width:210px}
+progress{width:90px;accent-color:var(--accent)}
+dialog{background:var(--card);color:inherit;border:1px solid var(--rim);border-radius:24px;padding:24px;width:min(440px,92vw)}
+a{color:var(--accent)}
+dialog::backdrop{background:#000a}
+dialog input:not([type=checkbox]){width:100%}
+#lists label{display:flex;gap:10px;margin:8px 0}
+#qr{display:block;width:min(260px,100%);margin:16px auto;border-radius:14px;image-rendering:pixelated}
+#address{font-size:18px;color:var(--accent);overflow-wrap:anywhere}
+#tip{position:absolute;left:0;right:0;bottom:3px;pointer-events:none;color:#ffd36e;font-size:16px}
+#stage:fullscreen #tip,.big #tip{font-size:28px;bottom:10px}
+#stage:fullscreen{padding-bottom:60px}
+table{border-spacing:0;width:100%}
+td{padding:5px 0;border-top:1px solid var(--line)}
+kbd{display:inline-block;min-width:28px;text-align:center;background:var(--button);border-radius:7px;padding:3px 8px;font:600 14px system-ui}
+/* Icons on buttons. The words stay in the page for screen readers; with class "icons" only the picture shows. */
+[data-icon=play]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16l13-8z' fill='%23000'/%3E%3C/svg%3E")}
+[data-icon=pause]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h3v14H7zM14 5h3v14h-3z' fill='%23000'/%3E%3C/svg%3E")}
+[data-icon=restart]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.600-5.900L4 8.500M4 3.500v5h5'/%3E%3C/svg%3E")}
+[data-icon=next]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5l10 7-10 7z' fill='%23000'/%3E%3Cpath d='M19 5v14'/%3E%3C/svg%3E")}
+[data-icon=random]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h3c5 0 6 10 11 10h4M3 17h3c1.700 0 3-1.200 4-2.700M13 9.700C14 8.200 15.300 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3'/%3E%3C/svg%3E")}
+[data-icon=repeat]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3'/%3E%3C/svg%3E")}
+[data-icon=mic]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8'/%3E%3C/svg%3E")}
+[data-icon=phone]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2' width='12' height='20' rx='3'/%3E%3Cpath d='M11 18h2'/%3E%3C/svg%3E")}
+[data-icon=settings]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h10M17 6h4M3 12h4M11 12h10M3 18h10M17 18h4'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='15' cy='18' r='2'/%3E%3C/svg%3E")}
+[data-icon=full]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'/%3E%3C/svg%3E")}
+[data-icon=edit]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16.500 4 20 7.500 8.500 19z'/%3E%3C/svg%3E")}
+[data-icon=queue]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h14M3 12h14M3 18h7M18 14.500v7M14.500 18h7'/%3E%3C/svg%3E")}
+[data-icon=keys]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='2'/%3E%3Cpath d='M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 15h10'/%3E%3C/svg%3E")}
+/* !important: some buttons have their own text size and width for when words are shown */
+[data-icon=queued]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E")}
+.icons button[data-icon]{font-size:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0!important;width:44px;min-width:0!important}
+.icons button[data-icon]::before{content:"";width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.icons #transport{gap:14px}
+.icons #transport button{border-radius:50%}
+.icons #transport #play{width:56px;height:56px}
+.icons #transport #play::before{width:25px;height:25px}
+#hint{position:fixed;z-index:20;left:0;top:0;max-width:260px;padding:6px 11px;border-radius:9px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;pointer-events:none;box-shadow:0 4px 18px #0007;overflow-wrap:anywhere}
+.tv #hint{font-size:18px}
+/* The note that a song was queued. showAdded puts it inside whatever covers the screen. */
+#added{position:fixed;z-index:21;left:50%;bottom:28px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:min(560px,92vw);padding:12px 20px 12px 14px;border-radius:18px;background:var(--accent);color:var(--on);font-size:16px;text-align:left;pointer-events:none;box-shadow:0 8px 30px #0009;overflow-wrap:anywhere;animation:rise .25s ease-out}
+#added::before{content:"✓";flex:none;width:34px;height:34px;border-radius:50%;background:var(--on);color:var(--accent);font:800 20px/34px system-ui;text-align:center}
+#added b,#added small{display:block;color:inherit}
+#added[hidden]{display:none}
+.tv #added{font-size:21px;bottom:40px}.tv #added small{font-size:18px}
+#stage:fullscreen #added,.big #added{bottom:20px;max-width:86vw}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
+.lite #added,.tv #added{animation:none}
+@media(prefers-reduced-motion:reduce){#added{animation:none}}
+@media(hover:none){#keys,.icons button#keys{display:none}}
+#lookBox::backdrop{background:none}
+#lookBox{margin-right:22px;box-shadow:0 12px 60px #000c}
+#lookBox select{width:100%}
+#lookBox label{font-weight:600}
+#lookBox label span{color:var(--soft)}
+#lookBox h2+h3{margin-top:8px;border:0;padding-top:8px}
+#ownBackground{color:transparent} /* hides "No file chosen"; the list below it names them */
+#backgroundRemove{margin-top:12px}
+#lookBox .check{display:flex;gap:10px;align-items:center}
+#lookBox .row{margin-top:20px}
+#phoneMics div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:7px 0}
+#lookBox p:not(.made){margin:8px 0 0;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+/* Android TV: a safe edge, a clear focus ring and a stage that fills the screen (see tv.js) */
+.tv main{max-width:none;padding:27px 48px}
+.tv .grid{grid-template-columns:minmax(0,1fr) 290px}
+.tv #stage{min-height:230px;padding:18px 5%}
+.tv :focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+.tv #songs{max-height:none;padding:0 6px 6px}
+.tv input:read-only{caret-color:transparent}
+.tv input:read-write:focus{outline-style:double;outline-width:7px} /* typing */
+.tv .grip{display:none}.tv :is(#queue,#backgrounds) div{flex-wrap:wrap;justify-content:flex-end}.tv :is(#queue,#backgrounds) span{flex:1 1 100%}
+.big{overflow:hidden}
+.big #stage{position:fixed;inset:0;z-index:9;padding:27px 48px 60px}
+summary{cursor:pointer;color:var(--accent);padding:10px 0;font-weight:600}
+#more{width:100%;margin:8px 0}
+#eDelete{margin-left:auto}
+.drop main{outline:3px dashed var(--accent);outline-offset:-8px;border-radius:24px}
+/* A PC window: lyrics, queue and library side by side, without scrolling the page */
+@media(min-width:1100px) and (min-height:680px){
+html:not(.tv) main{max-width:2000px;height:100vh;padding:14px 22px 10px;display:grid;gap:14px 18px;grid-template:"head head" auto "stage queue" minmax(0,2.5fr) "stage library" minmax(0,3.5fr) "foot foot" auto/minmax(0,1fr) var(--right,clamp(400px,33vw,620px))}
+html:not(.tv) header{grid-area:head;margin:0}
+html:not(.tv) header button{min-height:36px;padding:6px 14px}
+html:not(.tv) :is(aside,#library,#songs,.grid>section){scrollbar-width:thin}
+html:not(.tv) :is(aside,#library) :is(input,select),html:not(.tv) #numberForm button{min-height:38px;padding:5px 12px}
+html:not(.tv) .grid{display:contents}
+html:not(.tv) .grid>section{grid-area:stage;display:flex;flex-direction:column;overflow-y:auto}
+html:not(.tv) #stage{flex:1 0 auto;min-height:290px;padding:18px 5% 26px}
+html:not(.tv).tall #stage:not(:fullscreen){flex:none;height:clamp(230px,var(--tall),calc(100vh - 230px))}
+html:not(.tv) .controls{padding:14px 18px 16px}
+html:not(.tv) .controls .center{margin-top:10px}
+html:not(.tv) .group{margin:0 4px;gap:4px}
+html:not(.tv) .group small{min-width:104px}
+html:not(.tv) .group #key{min-width:52px}
+html:not(.tv) .group button{min-height:38px;padding:6px 14px}
+html:not(.tv) .group input[type=range]{width:110px}
+html:not(.tv) #micRow{padding-top:10px}
+html:not(.tv) aside{grid-area:queue;padding:10px 18px 6px;display:grid;grid-template:auto auto auto minmax(0,1fr)/auto minmax(0,1fr);column-gap:16px;align-items:center}
+html:not(.tv) aside>*{grid-column:1/-1}
+html:not(.tv) aside h2{grid-column:1;margin:0}
+html:not(.tv) aside #numberForm{grid-column:2;margin:0}
+html:not(.tv) #queue{align-self:stretch;overflow-y:auto;padding-right:6px}
+html:not(.tv) #queue span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html:not(.tv) #msg{margin:2px 0 8px}
+html:not(.tv) #queue div{padding:4px 0}
+html:not(.tv) #queue button{min-height:32px;padding:4px 11px}
+html:not(.tv) #library{grid-area:library;margin:0;padding:12px 18px 4px;display:flex;flex-direction:column;overflow-y:auto}
+/* The title stands beside the search box, which leaves room for one more song. */
+html:not(.tv) #library h2{width:100px;line-height:38px;margin:0 0 -38px}
+html:not(.tv) #library .find{flex:1 1 calc(100% - 108px);margin-left:108px}
+html:not(.tv) #library .row{gap:8px}
+html:not(.tv) #songs :is(th,td){padding-top:3px;padding-bottom:3px}
+html:not(.tv) #library summary{padding:5px 0}
+html:not(.tv) #library select{flex:1;min-width:0}
+html:not(.tv) #songs{flex:1 1 130px;min-height:130px;max-height:none;margin-top:8px}
+html:not(.tv) #pager{margin-top:4px}html:not(.tv) #pager button{min-height:30px;padding:3px 12px}
+html:not(.tv) #songs button{min-height:36px;padding:5px 10px;font-size:14px}
+html:not(.tv) footer{grid-area:foot;margin:0}
+html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
+}
+@media(max-width:800px){.grid{grid-template-columns:100%}main{padding:14px}header{margin:4px 0 14px}header,header .row{flex-wrap:wrap}header button{font-size:14px;padding:8px 10px}#stage{padding:20px 5% 28px}.controls{padding:14px 7px}button{padding:10px 12px}#stage{min-height:280px}.row{gap:7px}}
+</style>
+<main>
+<header><strong class="logo"><svg class="mark" viewBox="56 76 402 350" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M92 238 262 104 432 238" style="stroke:var(--accent)" stroke-width="46"/><path d="M158 196V372M388 206V372" style="stroke:var(--accent)" stroke-width="30"/></g><g style="fill:var(--accent)"><ellipse cx="121" cy="378" rx="54" ry="40" transform="rotate(-20 121 378)"/><ellipse cx="351" cy="378" rx="54" ry="40" transform="rotate(-20 351 378)"/></g><path d="M212 268V312M250 236V344M288 262V318" style="stroke:var(--focus)" stroke-width="22" stroke-linecap="round"/></svg><svg class="word" viewBox="0 0 870 116" role="img" aria-label="KANTAHANAN"><g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(8 8)" d="M0 0V100M54 0 4 56M20 40 56 100" style="stroke:var(--accent)"/><path transform="translate(92 8)" d="M0 100V40L32 0 64 40V100M0 66H64" style="stroke:var(--accent)"/><path transform="translate(184 8)" d="M0 100V0L58 100V0" style="stroke:var(--accent)"/><path transform="translate(270 8)" d="M0 0H60M30 0V100" style="stroke:var(--accent)"/><path transform="translate(358 8)" d="M0 100V40L32 0 64 40V100M0 66H64" style="stroke:var(--accent)"/><path transform="translate(450 8)" d="M0 0V100M56 0V100M0 50H56" stroke="currentColor"/><path transform="translate(534 8)" d="M0 100V40L32 0 64 40V100M0 66H64" stroke="currentColor"/><path transform="translate(626 8)" d="M0 100V0L58 100V0" stroke="currentColor"/><path transform="translate(712 8)" d="M0 100V40L32 0 64 40V100M0 66H64" stroke="currentColor"/><path transform="translate(804 8)" d="M0 100V0L58 100V0" stroke="currentColor"/></g></svg></strong><div class="row"><button id="remote" data-icon="phone" hidden>Phone remote</button><button id="look" data-icon="settings" data-key="S">Settings</button><button id="full" data-icon="full" data-key="F">Full screen ↗</button></div></header>
+<div class="grid">
+<section>
+<div id="stage">
+<div id="backdrop" hidden></div>
+<div><em id="who">NOW SINGING</em><div id="song"></div></div>
+<div id="screen" inert hidden><div id="tube"></div></div>
+<div id="outside" hidden><span>YouTube does not let other apps play this video.</span><a id="outsideLink" target="_blank" rel="noopener">Open on YouTube</a></div>
+<div id="words"><div id="roll"></div></div>
+<div id="meter" aria-hidden="true"></div>
+<div id="tip" aria-live="polite"></div>
+<button id="grip" aria-label="Resize the lyrics box" title="Drag to resize. Double-click for the normal size."></button>
+</div>
+<div class="controls">
+<div class="row"><small id="time">0:00</small><input id="seek" type="range" aria-label="Position in seconds" min="0" max="0" step=".01" value="0"><small id="total">0:00</small></div>
+<div class="row center" id="transport"><button id="random" data-icon="random" data-key="X" aria-pressed="false">Random next: off</button><button id="restart" data-icon="restart" data-key="R">Restart</button><button class="primary" id="play" data-icon="play" data-key="Space">▶ Play</button><button id="skip" data-icon="next" data-key="N">Next ›</button><button id="repeat" data-icon="repeat" data-key="L" aria-pressed="false">Repeat song: off</button></div>
+<div class="row center">
+<div class="group"><button id="early" aria-label="Show lyrics earlier">−</button><small id="offset"></small><button id="late" aria-label="Show lyrics later">+</button></div>
+<div class="group"><button id="keyDown" aria-label="Lower the key">−</button><small id="key" aria-live="polite"></small><button id="keyUp" aria-label="Raise the key">+</button></div>
+<div class="group"><button id="slower" aria-label="Slower">−</button><small id="tempo" aria-live="polite"></small><button id="faster" aria-label="Faster">+</button></div>
+<div class="group"><label>Music <input id="volume" type="range" min="0" max="100" value="100"><span class="value" id="volumeNow" aria-hidden="true">100%</span></label></div>
+</div>
+<div class="row center" id="micRow">
+<button id="mic" data-icon="mic" data-key="M" aria-pressed="false">Microphone + score</button>
+<select id="device" aria-label="Microphone" hidden></select>
+<progress id="level" max="1" value="0" aria-label="Microphone level"></progress>
+<div class="group"><label>Hear myself <input id="monitor" type="range" min="0" max="100" value="0"><span class="value" id="monitorNow" aria-hidden="true">0%</span></label></div>
+<div class="group"><label><input id="headphones" type="checkbox"> I'm wearing headphones</label></div>
+</div>
+</div>
+</section>
+<aside>
+<h2>Song queue</h2>
+<form id="numberForm"><input id="number" inputmode="numeric" autocomplete="off" placeholder="Song number" aria-label="Song number" aria-describedby="match"><button class="primary" data-icon="queue">+ Queue</button></form>
+<small id="match" aria-live="polite">&nbsp;</small>
+<p id="msg" role="status">Add a song, or press Play to hear a sample.</p>
+<div id="queue"></div>
+</aside>
+</div>
+<section id="library">
+<h2>Library</h2>
+<div class="row">
+<div class="find"><input id="search" type="search" placeholder="Search title, artist or number" aria-label="Search songs" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest"><div id="suggest" role="listbox" aria-label="Suggestions" hidden></div></div>
+<select id="view" aria-label="Show"></select>
+<select id="genre" aria-label="Genre"></select>
+</div>
+<div class="row center" id="listTools" hidden><button id="queueList">Queue all</button><button id="renameList">Rename</button><button id="deleteList">Delete playlist</button></div>
+<div id="songs" class="slides"></div>
+<div id="pager"><button id="pageBack">‹ Previous</button><small id="count" role="status"></small><button id="pageNext">Next batch ›</button></div>
+<details>
+<summary>Add songs, videos and playlists</summary>
+<div class="row"><button id="newVideo">Add YouTube video</button><button id="newList">New playlist</button></div>
+<label for="files">Your own songs · choose audio and lyrics (LRC or TXT) together. MIDI karaoke files (MID or KAR) already contain their lyrics. Matching names are paired, such as "Artist - Title.mp3" and "Artist - Title.lrc".</label>
+<input type="file" id="files" multiple accept=".mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.mid,.midi,.kar,.lrc,.txt">
+</details>
+</section>
+<footer><span>Your songs and voice stay on this device. YouTube videos play from YouTube.</span><span>Made by <b>Lawrence Blasco and Mesias Buenafe</b></span><span class="row"><button id="keys" data-icon="keys" data-key="?">Keyboard shortcuts</button></span></footer>
+<div id="hint" role="tooltip" hidden></div>
+<div id="added" aria-hidden="true" hidden><span><b id="addedSong"></b><small id="addedMore"></small></span></div>
+<audio id="audio" preload="metadata"></audio>
+</main>
+<dialog id="edit" aria-labelledby="editHead">
+<h2 id="editHead">Edit song</h2>
+<label for="eTitle">Title</label><input id="eTitle">
+<label for="eArtist">Artist</label><input id="eArtist">
+<label for="eNumber">Song number</label><input id="eNumber" inputmode="numeric">
+<label for="eGenre">Genre</label><select id="eGenre"></select>
+<div id="eLyricsBox"><label for="eLyrics">Replace lyrics (optional)</label><input id="eLyrics" type="file" accept=".lrc,.txt"></div>
+<div id="lists"></div>
+<p id="credit" hidden><a id="creditLink" target="_blank" rel="noopener">Open on YouTube</a></p>
+<p id="eMsg" role="alert"></p>
+<div class="row"><button class="primary" id="eSave">Save</button><button id="eCancel">Cancel</button><button id="eDelete">Delete song</button></div>
+</dialog>
+<dialog id="videoBox" aria-labelledby="videoHead">
+<h2 id="videoHead">Add YouTube video</h2>
+<label for="vLink">YouTube link</label><input id="vLink" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…">
+<p id="vMsg" role="status"></p>
+<p><a id="vOpen" target="_blank" rel="noopener"></a></p>
+<div id="vBox" hidden></div>
+<div id="vFields" hidden>
+<label for="vTitle">Title</label><input id="vTitle">
+<label for="vArtist">Artist</label><input id="vArtist">
+<p><button id="vSwap">Swap title and artist</button></p>
+</div>
+<div class="row"><button class="primary" id="vSave" disabled>Add to library</button><button id="vCancel">Cancel</button></div>
+</dialog>
+<dialog id="remoteBox" aria-labelledby="remoteHead">
+<h2 id="remoteHead">Phone remote</h2>
+<p id="remoteText"></p>
+<canvas id="qr" role="img" aria-label="QR code that connects your phone" hidden></canvas>
+<p id="address"></p>
+<div id="phoneMics"></div>
+<p><button id="otherAddress" hidden>Phone cannot connect? Try the next address</button></p>
+<div class="row"><button class="primary" id="remoteToggle"></button><button id="remoteClose">Close</button></div>
+</dialog>
+<dialog id="lookBox" aria-labelledby="lookHead">
+<h2 id="lookHead">Settings</h2>
+<h3>Appearance</h3>
+<label for="theme">Colour theme</label><select id="theme"></select>
+<label class="check"><input id="icons" type="checkbox"> Show icons on buttons instead of words</label>
+<label class="check"><input id="hints" type="checkbox"> Show a button's name when pointing at it</label>
+<label class="check"><input id="bars" type="checkbox"> Show moving bars under the lyrics</label>
+<h3>Lyrics</h3>
+<label for="lyricSize">Text size <span id="lyricSizeNow"></span></label><input id="lyricSize" type="range" min="50" max="150" step="5">
+<label for="ink">Text colour</label><select id="ink"></select>
+<div id="ownInkBox" hidden><label for="ownInk">Your own text colour</label><input id="ownInk" type="color"></div>
+<label for="outline">Outline thickness <span id="outlineNow"></span></label><input id="outline" type="range" min="0" max="10">
+<div id="outlineBox" hidden><label for="edge">Outline colour</label><select id="edge"></select>
+<div id="ownEdgeBox" hidden><label for="ownEdge">Your own outline colour</label><input id="ownEdge" type="color"></div></div>
+<label for="lyricSide">Side margins <span id="lyricSideNow"></span></label><input id="lyricSide" type="range" min="0" max="30">
+<label for="breaks">Countdown before singing</label><select id="breaks"></select>
+<label class="check"><input id="lite" type="checkbox"> Simple animation, for slow devices</label>
+<h3>Background</h3>
+<label for="ownBackground">Add your own pictures or videos</label><input id="ownBackground" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.svg,.mp4,.m4v,.webm,.mov" multiple>
+<p id="backgroundNote" role="status"></p>
+<div id="backgroundTools" hidden><div id="backgrounds"></div>
+<div id="turnBox" hidden><label for="turns">Play order</label><select id="turns"></select>
+<label for="every">Seconds to show each picture (3 to 3600)</label><input id="every" inputmode="numeric" autocomplete="off" maxlength="4">
+<p>Videos play to their end.</p></div>
+<label for="dim">Darkness <span id="dimNow"></span></label><input id="dim" type="range" min="0" max="90" step="5">
+<button id="backgroundRemove">Remove all backgrounds</button></div>
+<h3>Sound and microphone</h3>
+<div id="speakerBox" hidden><label for="speaker">Speaker</label><select id="speaker"></select>
+<p id="speakerNote">YouTube videos always use the speaker chosen in Windows.</p></div>
+<label for="voice">Voice effect</label><select id="voice"></select>
+<label for="quiet">Microphone noise reduction</label><select id="quiet"></select>
+<p>Both change what you hear with Hear myself, not your score.</p>
+<p id="voiceNote"></p>
+<h3>Scoring</h3>
+<label for="strictness">Scoring difficulty</label><select id="strictness"></select>
+<div class="row"><button class="primary" id="lookClose">Done</button><button id="lookReset">Reset everything</button></div>
+<p class="made"><small>Kantahanan was made by <b>Lawrence Blasco and Mesias Buenafe</b>.</small></p>
+</dialog>
+<dialog id="keysBox" aria-labelledby="keysHead">
+<h2 id="keysHead">Keyboard shortcuts</h2>
+<table id="keysList"></table>
+<p><button id="keysClose">Close</button></p>
+</dialog>
+<script src="genres.js"></script>
+<script src="core.js"></script>
+<script>
+const audio=el('audio'), queue=[]
+let lines=[], notes=[], delay=0, key=0, tempo=100, blobURL, current={}, loadId=0
+let songs=[], playlists=[], ticket=0
+const isTv=()=>!!document.documentElement?.classList.contains('tv')
+function message(s){el('msg').textContent=s}
+// Changes the page only where something is new, because every change makes the browser draw again.
+function put(id,what,value){const node=el(id);if(node[what]!==value)node[what]=value}
+
+// ---------- Saving songs on this device (IndexedDB) ----------
+const memory={songs:new Map(),files:new Map(),playlists:new Map()}
+let database=null, memoryId=0
+const answered=ask=>new Promise((done,fail)=>{ask.onsuccess=()=>done(ask.result);ask.onerror=()=>fail(ask.error)})
+function openDatabase(){
+  const ask=indexedDB.open('kanta',1)
+  ask.onupgradeneeded=()=>{
+    ask.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true})
+    ask.result.createObjectStore('playlists',{keyPath:'id',autoIncrement:true})
+    ask.result.createObjectStore('files')
+  }
+  return answered(ask)
+}
+// Runs a group of changes: either all of them are saved, or none.
+function change(work){
+  return new Promise((done,fail)=>{
+    const tx=database.transaction(['songs','files','playlists'],'readwrite')
+    tx.oncomplete=()=>done()
+    tx.onabort=tx.onerror=()=>fail(tx.error)
+    work(name=>tx.objectStore(name))
+  })
+}
+const reading=name=>database.transaction(name).objectStore(name)
+const readAll=async name=>database?answered(reading(name).getAll()):[...memory[name].values()]
+const readFile=async id=>database?answered(reading('files').get(id)):memory.files.get(id)
+// MIDI files hold notes, not sound. A background worker plays them into a sound file and also returns the lyrics and melody.
+// On Android the song starts while the rest of its sound is still being made, because phones and TVs are slower.
+let midiWorker, midiJob=0, prepared
+const midiJobs=new Map
+function midiHelper(){
+  if(!midiWorker){
+    midiWorker=new Worker(isTv()?'midi-synth.js?light':'midi-synth.js')
+    midiWorker.onmessage=({data})=>{
+      const job=midiJobs.get(data.job)
+      if(!job)return
+      midiJobs.delete(data.job)
+      if(data.url)job.done({url:data.url,lines:data.lines,notes:data.notes})
+      else if(data.error)job.fail(Error(data.error))
+      else job.done({file:new Blob([data.wav],{type:'audio/wav'}),lines:data.lines,notes:data.notes})
+    }
+    midiWorker.onerror=()=>{
+      for(const job of midiJobs.values())job.fail(Error('MIDI sound is unavailable.'))
+      midiJobs.clear();midiWorker.terminate();midiWorker=null
+    }
+  }
+  return midiWorker
+}
+function midiSound(bytes,work){
+  const job=++midiJob, helper=midiHelper()
+  work.stop=()=>helper.postMessage({stop:job}) // make no more of it
+  work.drop=()=>helper.postMessage({drop:job}) // and forget what was made
+  return new Promise((done,fail)=>{midiJobs.set(job,{done,fail});helper.postMessage({job,bytes,stream:host==='android'},[bytes])})
+}
+// Gets a song ready to play. The first song in the queue is prepared early, so it starts at once.
+function prepare(song){
+  if(prepared?.song!==song){
+    forgetPrepared()
+    const work={}, mine=prepared={song,work,track:openSong(song,work)}
+    mine.track.catch(()=>{if(prepared===mine)prepared=null})
+  }
+  return prepared.track
+}
+function forgetPrepared(){
+  if(prepared){prepared.work.dropped=true;prepared.work.drop?.()}
+  prepared=null
+}
+async function openSong(song,work={}){
+  const file=await songFile(song)
+  if(!file)throw Error('missing')
+  const own=song.lyrics?parseLyrics(song.lyrics):{lines:[],notes:[]}
+  if(!isMidi(song.fileName))return {file,...own}
+  const bytes=await file.arrayBuffer()
+  if(work.dropped)throw Error('stopped')
+  const midi=await midiSound(bytes,work)
+  return {file:midi.file,url:midi.url,work,lines:own.lines.length?own.lines:midi.lines,notes:own.notes.length?own.notes:midi.notes}
+}
+// Songbook songs come from the installed app. Your own songs come from the database.
+async function songFile(song){
+  if(!song.included)return readFile(song.id)
+  const r=await fetch('songs/midi/'+song.fileName)
+  if(!r.ok)throw Error('missing')
+  return r.blob()
+}
+async function save(name,item){
+  if(!database){item.id??=++memoryId;memory[name].set(item.id,item);return}
+  await change(store=>{const ask=store(name).put(item);ask.onsuccess=()=>{item.id=ask.result}})
+}
+async function saveNewSong(song,file){
+  if(!database){await save('songs',song);memory.files.set(song.id,file);return}
+  await change(store=>{
+    const ask=store('songs').add(song)
+    ask.onsuccess=()=>{song.id=ask.result;store('files').put(file,song.id)}
+  })
+}
+async function saveOrWarn(name,item){
+  try{await save(name,item);return true}
+  catch{message('Could not save. This device may be out of space.');return false}
+}
+
+// ---------- YouTube ----------
+// YouTube's own player script. It is fetched only when a YouTube video is first used.
+let youtubeSetup
+function youtube(){
+  return youtubeSetup??=new Promise((done,fail)=>{
+    if(globalThis.YT?.Player)return done()
+    globalThis.onYouTubeIframeAPIReady=done
+    document.head.append(make('script',{src:'https://www.youtube.com/iframe_api',onerror:fail}))
+    setTimeout(fail,15000)
+  }).catch(()=>{youtubeSetup=null;throw Error('offline')})
+}
+// Makes a player in place of the given element and waits until it accepts commands.
+async function youtubePlayer(place,events){
+  await youtube()
+  return new Promise((done,fail)=>{
+    // Only the video: no control bar, shortcuts or notes on it. YouTube has no setting for its title and logo, and its rules forbid covering them.
+    const player=new YT.Player(place,{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0,fs:0,controls:0,disablekb:1,iv_load_policy:3},
+      events:{...events,onReady:()=>done(player)}})
+    setTimeout(()=>fail(Error('offline')),15000)
+  })
+}
+const OUTSIDE='This video plays only on YouTube. Press Open on YouTube, and press Next here when it has finished.'
+// Gives the YouTube player the same controls as the audio element, so the rest of Kantahanan can use either.
+const tube={
+  player:null, setup:null, id:'', opened:'', going:false, at:null, rate:1, loud:100,
+  get here(){return this.player&&this.opened===this.id},
+  get paused(){return !this.going},
+  get duration(){return this.here&&this.player.getDuration()||0},
+  get currentTime(){return this.at??(this.here&&this.player.getCurrentTime()||0)},
+  set currentTime(t){
+    if(!this.going)this.at=t // YouTube reports the new position only after playing again
+    if(this.here)this.player.seekTo(t,true)
+  },
+  set playbackRate(x){this.rate=x;if(this.here)this.player.setPlaybackRate(x)},
+  set volume(x){this.loud=100*x;this.player?.setVolume(this.loud)},
+  open(id){this.id=id;this.opened='';this.at=0},
+  pause(){
+    this.going=false
+    if(this.here)this.player.pauseVideo()
+    playingChanged()
+  },
+  async play(){
+    if(current.song?.outside)return message(OUTSIDE)
+    const id=this.id
+    this.going=true
+    playingChanged()
+    try{
+      this.setup??=youtubePlayer(el('tube'),{onStateChange:e=>this.changed(e.data),onError:()=>this.failed()})
+      this.player=await this.setup
+    }catch{
+      this.setup=null
+      el('screen').replaceChildren(make('div',{id:'tube'}))
+      if(media!==this||this.id!==id)return
+      this.going=false
+      playingChanged()
+      return message('YouTube did not answer. Check your internet connection, then press Play.')
+    }
+    if(media!==this||this.id!==id||!this.going)return // paused or skipped while YouTube was opening
+    this.player.setVolume(this.loud)
+    if(this.opened===id)return this.player.playVideo()
+    this.opened=id
+    this.player.loadVideoById(id,this.at||0)
+  },
+  changed(state){ // 0 ended, 1 playing, 2 paused
+    if(media!==this||!this.here)return
+    if(state===1){this.at=null;this.going=true;this.player.setPlaybackRate(this.rate)}
+    else if(state===0||state===2)this.going=false
+    else return
+    playingChanged()
+    if(state===0)songEnded()
+  },
+  failed(e){
+    if(media!==this||!this.here)return
+    this.going=false
+    this.opened=''
+    playingChanged()
+    if(ownerSaysNo(e)){ // offer to open it on YouTube; not saved, because it may work another day
+      current.song.outside=true
+      el('outsideLink').href=watchLink(current.song.video)
+      render()
+      return message(OUTSIDE)
+    }
+    songFailed('YouTube would not play this video. It may have been removed.')
+  }
+}
+
+// ---------- Playing ----------
+let scoreShown=false, nextTimer, drawing=false
+let media=audio // what is playing now: the audio element or the YouTube player
+// ---------- The moving lyrics ----------
+// Every line, and every long break (three dots), is one item of the list.
+let items=[], rollOf, active=-2, wasOn=-2
+const LEAD=3 // breaks before the first line shorter than this get no dots
+function buildRoll(of,list){
+  rollOf=of;active=wasOn=-2
+  items=list.map(item=>{
+    if(!item.words){
+      const dots=[0,1,2].map(()=>make('b')), count=make('span',{className:'count'})
+      return {...item,dots,count,node:make('div',{className:'lyric dots'},...dots,count)}
+    }
+    // Each word fills with light on its own, so split the line but keep the spaces.
+    const parts=[]
+    let from=0
+    const nodes=item.words.split(/(\s+)/).filter(Boolean).map(text=>{
+      const start=from
+      from+=text.length
+      if(!text.trim())return text
+      const node=make('span',{className:'word',textContent:text})
+      node.dataset.text=text // for the outline
+      parts.push({node,start,length:text.length,sung:-1})
+      return node
+    })
+    const node=make('div',{className:'lyric'+(item.note?' note':'')},...nodes)
+    if(item.line){
+      node.dataset.at=item.at
+      node.onclick=()=>{scoreShown=false;media.currentTime=Math.max(0,item.at+delay/1000+.01);render()}
+    }
+    return {...item,parts,node}
+  })
+  el('roll').replaceChildren(...items.map(i=>i.node))
+}
+function lyricItems(){
+  const list=[], pause=(at,to)=>{const last=list[list.length-1];if(last&&!last.words)last.to=to;else list.push({at,to})}
+  if(lines[0].t>LEAD)pause(0,lines[0].t)
+  lines.forEach((line,k)=>{
+    const next=lines[k+1]
+    if(!line.words)return pause(line.t,next?next.t:line.t+LEAD)
+    list.push({at:line.t,words:line.words,line})
+    if(line.end&&next&&next.t-line.end>6)pause(line.end+1,next.t)
+  })
+  return list
+}
+// A message in place of the lyrics, such as the score.
+function banner(words,note=''){
+  const of=words+'\n'+note
+  if(rollOf!==of){buildRoll(of,[{at:0,words},...note?[{at:0,words:note,note:true}]:[]]);goToItem(0);items.forEach(i=>i.node.classList.toggle('on',true))}
+  for(const item of items)fill(item,item.words.length)
+}
+function goToItem(i){
+  active=i
+  items.forEach((item,k)=>{
+    const far=Math.abs(k-i), near=far<7, c=item.node.classList
+    c.toggle('on',k===i);c.toggle('soon',k===i+1);c.toggle('near',near)
+    if(near)item.node.style.setProperty('--blur',Math.min(4,Math.max(0,far-1))*.9+(far?.4:0)+'px')
+  })
+  centre()
+}
+function centre(){
+  const node=items[Math.max(0,active)]?.node
+  if(node)el('roll').style.transform='translateY('+(el('words').clientHeight/2-node.offsetTop-node.offsetHeight/2)+'px)'
+}
+function sizeWords(){
+  const box=el('words')
+  if(!box.clientHeight)return
+  el('stage').style.setProperty('--font',Math.min(Math.max(30,box.clientWidth*.056),box.clientHeight*.15)*look.size/100+'px')
+  centre()
+}
+// Puts the video in the exact middle of the box, as large as fits between the song title and the lower edge.
+// In a very low box the exact middle would make it tiny: then it is centered in the space below the title.
+function sizeVideo(){
+  const box=el('stage'), wide=box.clientWidth, high=box.clientHeight
+  if(!wide||media!==tube)return
+  const top=el('song').offsetTop+el('song').offsetHeight+12, most=wide*.94*9/16
+  const middle=Math.min(high-2*top,most), below=Math.min(high-top-12,most)
+  const exact=middle>=200||middle>=below, height=Math.max(60,exact?middle:below), style=el('screen').style
+  style.height=height+'px';style.width=height*16/9+'px'
+  style.left=(wide-height*16/9)/2+'px'
+  style.top=(exact?(high-height)/2:top+(high-12-top-height)/2)+'px'
+}
+// Fills the words of one item with light, up to the given letter.
+function fill(item,done){
+  for(const p of item.parts||[]){
+    let sung=Math.round(Math.max(0,Math.min(1,(done-p.start)/p.length))*200)/2
+    // Simple lyrics light up whole words. Long ones go in steps, because some languages put no spaces between words.
+    if(look.lite)sung=p.length>12?Math.round(sung/10)*10:sung>0?100:0
+    if(sung===p.sung)continue
+    p.sung=sung
+    p.node.style.setProperty('--sung',sung+'%')
+    p.node.classList.toggle('begun',sung>0)
+  }
+}
+function drawLyrics(at,line,next){
+  if(!lines.length)return banner('Instrumental')
+  if(rollOf!==lines)buildRoll(lines,lyricItems())
+  let i=items.findLastIndex(item=>item.at<=at)
+  if(i<0&&!items[0].words)i=0
+  if(i!==active){
+    if(items[wasOn])fill(items[wasOn],0)
+    goToItem(i);wasOn=i
+  }
+  const item=items[i]
+  if(!item)return
+  if(item.words)return fill(item,lettersSung(item.line,next,at))
+  if(look.breaks==='number'){
+    const left=String(Math.max(1,Math.ceil(item.to-at)))
+    if(item.count.textContent!==left)item.count.textContent=left
+    return
+  }
+  const share=Math.max(0,Math.min(1,(at-item.at)/Math.max(.1,item.to-item.at)))*3
+  item.dots.forEach((dot,k)=>dot.style.setProperty('--full',Math.max(0,Math.min(1,share-k)).toFixed(2)))
+}
+let lineText='' // the line to sing, in words. Phones show it.
+function showLength(seconds){put('seek','max',String(seconds));put('total','textContent',clock(seconds))}
+function render(){
+  const t=media.currentTime, video=media===tube
+  const outside=video&&!!current.song.outside
+  put('screen','hidden',!video||outside)
+  put('outside','hidden',!outside)
+  el('stage').classList.toggle('video',video)
+  put('words','hidden',video);put('meter','hidden',video)
+  for(const id of ['early','late','keyDown','keyUp'])put(id,'disabled',video)
+  if(video)showLength(media.duration||0)
+  if(!scoreShown){
+    const at=t-delay/1000, i=lines.findLastIndex(l=>l.t<=at)
+    const line=lines[i], next=lines[i+1], wait=next?Math.ceil(next.t-at):0
+    const rest=line?.end&&at>line.end+1&&next&&next.t-line.end>6 // a long break without singing
+    lineText=!lines.length?'Instrumental':!line?wait>1?'Get ready… '+wait:'Get ready…':rest?'♪ '+wait:line.words||'♪'
+    if(!video)drawLyrics(at,line,next)
+  }
+  put('time','textContent',clock(t))
+  if(media.paused||Math.abs(el('seek').value-t)>=.1)el('seek').value=t
+  put('offset','textContent','Lyric delay '+(delay>0?'+':'')+delay+' ms')
+  put('key','textContent','Key '+(key>0?'+':'')+key)
+  put('tempo','textContent','Speed '+tempo+'%')
+}
+// The browser reports the audio position only 4 times a second. While playing, draw every frame, or 15 times a second on a slow TV or with simple lyrics.
+// Fast screens show up to 240 frames a second. At least 12 milliseconds between two drawings look just as smooth.
+let drawnAt=0
+function animate(now){
+  if(now-drawnAt<12&&!media.paused)return requestAnimationFrame(animate)
+  drawnAt=now||0
+  render()
+  drawing=!media.paused&&!!globalThis.requestAnimationFrame
+  if(drawing)look.lite||isTv()?setTimeout(animate,66):requestAnimationFrame(animate)
+}
+function load(track){
+  media.pause()
+  media=track.song?.video?tube:audio
+  clearTimeout(nextTimer)
+  scoreShown=false
+  const before=current
+  current=track
+  if(blobURL)URL.revokeObjectURL(blobURL)
+  blobURL=track.file?URL.createObjectURL(track.file):null
+  if(media===tube)tube.open(track.song.video)
+  else audio.src=blobURL||track.url||'demo.wav'
+  before?.work?.drop?.()
+  el('song').textContent=track.name
+  showSinger()
+  songColours()
+  lines=track.lines
+  notes=track.notes||[]
+  delay=track.song?.delay||0
+  key=track.song?.key||0
+  tempo=track.song?.tempo||100
+  applySound()
+  showLength(0)
+  if(track.song){recent.push(track.song.id);if(recent.length>200)recent.shift()}
+  resetScore()
+  render()
+  sizeVideo()
+  moveBackground()
+  if(media===tube&&track.song.outside)el('outsideLink').href=watchLink(track.song.video)
+  shareState()
+}
+function demo(){
+  loadId++
+  load({name:'City Lights • Kantahanan demo',lines:parseLrc(`[00:00]Count me in
+[00:03]One, two, here we go
+[00:06]City lights are turning gold
+[00:09]Catch the last ride home
+[00:12]You take the high notes
+[00:15]I’ll take the low
+[00:18]Sing until the streetlights fade
+[00:21]One more song before we go`)})
+}
+async function play(){
+  try{await media.play()}catch(e){if(e.name!=='AbortError')message('Press Play again or try MP3 or WAV.')}
+}
+async function advance(){
+  const surprise=queue.length?null:randomSong()
+  if(!queue.length&&!surprise)return message(random?'There are no songs to choose from in this list.':'Queue empty. Add a song, or turn on Random next.')
+  clearTimeout(nextTimer)
+  const {song,by}=surprise?{song:surprise}:queue.shift(), mine=++loadId
+  picked=null
+  showQueue()
+  let track={lines:[],notes:[]}
+  current?.work?.stop?.()
+  if(!song.video){
+    if(isMidi(song.fileName))message('Preparing '+song.title+'…')
+    try{track=await prepare(song)}catch{track=null}
+  }
+  if(mine!==loadId)return // another song was chosen while this one was opening
+  if(!track){message(isMidi(song.fileName)&&location.protocol==='file:'?'To play MIDI songs, open Kantahanan as an installed app.':'Could not open '+song.title+'.');return queue.length||random&&++misses<5?advance():undefined}
+  if(surprise&&!song.video&&!track.lines.length&&++misses<5)return advance() // a random song without words is no use for singing
+  load({name:fullName(song),song,by,...track})
+  if(prepared?.song===song)prepared=null
+  prepareNext()
+  message(surprise?'Random song: '+fullName(song)+'.':'Playing from your queue.')
+  play()
+}
+// ---------- What plays next ----------
+let random=recall('randomNext')==='1', repeat=false, picked=null, misses=0
+const recent=[] // songs played lately, so that Random next does not choose them again soon
+// Chooses from the playlist and genre shown under Library. The choice is made early, so that the song can be prepared.
+function randomSong(){
+  if(!random)return null
+  const all=shownSongs().filter(s=>!s.outside)
+  if(!picked||!all.includes(picked)){
+    const fresh=all.filter(s=>s!==current.song&&!recent.includes(s.id)), from=fresh.length?fresh:all
+    picked=from[Math.floor(Math.random()*from.length)]||null
+  }
+  return picked
+}
+// The song has ended: play it again, or the next one, or stop.
+function whatNext(){return repeat?again:queue.length||random?advance:null}
+function again(){restart();play()}
+function showModes(){
+  for(const [id,name,on] of [['random','Random next',random],['repeat','Repeat song',repeat]]){
+    el(id).textContent=name+': '+(on?'on':'off')
+    el(id).setAttribute('aria-pressed',String(on))
+  }
+  shareState()
+}
+function setRandom(on){
+  random=on;picked=null;misses=0
+  remember('randomNext',on?'1':'0')
+  showModes()
+  if(on)prepareNext()
+  message(on?'When the queue is empty, Kantahanan plays a random song from the list chosen under Library.':'Random next is off.')
+}
+function setRepeat(on){
+  repeat=on
+  showModes()
+  message(on?'This song repeats until you turn Repeat off or press Next.':'Repeat is off.')
+}
+function restart(){
+  scoreShown=false;clearTimeout(nextTimer)
+  media.currentTime=0
+  resetScore()
+  render()
+}
+audio.onloadedmetadata=()=>{if(media!==audio)return;showLength(audio.duration);resetScore();render()}
+audio.ontimeupdate=render
+async function songEnded(){
+  const result=ears()&&scorer?.result(), next=whatNext()
+  misses=0
+  if(result){
+    scoreShown=true
+    lineText='Score '+result.total
+    banner('Score '+result.total,result.detail)
+    const song=current.song
+    if(song&&result.total>(bestOf(song)||0)){setBest(song,result.total);saveOrWarn('songs',song);showSongs()}
+    message(scorer.byNote?'Scored against the song\'s melody: timing and tuning make the score.':'Practice score. This song has no melody notes to compare with.')
+    if(next)nextTimer=setTimeout(()=>whatNext()?.(),7000)
+  }else if(next)next()
+  else message('Song finished. Press Play to repeat.')
+  shareState()
+}
+function songFailed(why){
+  if(queue.length||random&&++misses<5){message('Skipped a song that could not be played.');advance()}
+  else message(why)
+}
+audio.onended=songEnded
+audio.onerror=()=>{if(media===audio)return songFailed('Audio unavailable. Check the file.')}
+function playingChanged(){
+  if(!media.paused){
+    clearTimeout(nextTimer)
+    if(scoreShown||media.currentTime<.1)resetScore()
+    scoreShown=false
+    if(!drawing)animate()
+    globalThis.showStage?.()
+  }
+  el('play').textContent=media.paused?'▶ Play':'Ⅱ Pause'
+  el('play').dataset.icon=media.paused?'play':'pause'
+  el('meter').classList.toggle('playing',!media.paused)
+  shareState()
+}
+audio.onplay=audio.onpause=playingChanged
+
+// ---------- Key and speed ----------
+let sound, shifter, shifterSetup
+function soundEngine(){
+  if(!sound){sound=new AudioContext({latencyHint:'interactive'});useSpeaker()}
+  sound.resume()
+  return sound
+}
+function setupShifter(){
+  return shifterSetup??=(async()=>{
+    const ctx=soundEngine()
+    await ctx.audioWorklet.addModule('pitch-worklet.js')
+    shifter=new AudioWorkletNode(ctx,'pitch-shifter',{outputChannelCount:[2]})
+    ctx.createMediaElementSource(audio).connect(shifter).connect(ctx.destination)
+  })()
+}
+async function applySound(){
+  if(media===tube){tube.playbackRate=tempo/100;return}
+  audio.defaultPlaybackRate=audio.playbackRate=tempo/100 // browsers keep the key when speed changes
+  if(!key&&!shifterSetup)return
+  try{await setupShifter();sound.resume();shifter.port.postMessage(key)}
+  catch{shifterSetup=null;key=0;render();message('Key change is unavailable in this browser.')}
+}
+function adjust(what,by){
+  if(media===tube&&what!=='tempo')return message('Key and lyric delay cannot be changed for YouTube videos.')
+  if(what==='key'){
+    if(location.protocol==='file:')return message('To change key, open Kantahanan as an installed app.')
+    key=Math.max(-6,Math.min(6,key+by))
+  }
+  if(what==='tempo')tempo=Math.max(50,Math.min(150,tempo+by))
+  if(what==='delay')delay+=by
+  if(what!=='delay')applySound()
+  render()
+  if(current.song){Object.assign(current.song,{key,tempo,delay});saveOrWarn('songs',current.song)}
+  shareState()
+}
+function setVolume(v){
+  v=Math.max(0,Math.min(100,v))
+  audio.volume=tube.volume=v/100
+  el('volume').value=v
+  el('volumeNow').textContent=Math.round(audio.volume*100)+'%'
+  remember('volume',v)
+  shareState()
+}
+
+// ---------- Microphone and score ----------
+let micStream, micSource, analyser, voiceNode, micTimer, scorer, micBusy=false
+function resetScore(){scorer=makeScorer(lines,notes,audio.duration||0,look.scoring)}
+// Every scoring level has its own best score, so that an easy one does not hide a hard one.
+const bestOf=song=>look.scoring==='normal'?song.best:song.bests?.[look.scoring]
+function setBest(song,total){if(look.scoring==='normal')song.best=total;else song.bests={...song.bests,[look.scoring]:total}}
+function micOff(){
+  micStream?.getTracks().forEach(t=>t.stop())
+  micSource?.disconnect()
+  voiceNode?.disconnect()
+  micStream=voiceNode=null
+  startListening()
+  showDevices()
+  updateVoice()
+  el('mic').setAttribute('aria-pressed','false')
+  el('level').value=0
+}
+// The list beside the button shows the microphone in use. Phones that sing are one choice in it: this device's own microphone is then off.
+// ownDevice is the one in use; sounds.mic is the one the user chose, which may be unplugged now.
+let ownDevices=[], ownDevice='', speakers=[]
+const sounds={hear:0,headphones:false,mic:null,speaker:null,...recallJson('sounds')} // mic and speaker are {id,name}, or null for the one Windows uses
+function setSounds(changes){
+  Object.assign(sounds,changes)
+  remember('sounds',JSON.stringify(sounds))
+}
+// The same device may have another id later, so its name counts too.
+const chosen=(list,wish)=>wish&&(list.find(d=>d.value===wish.id)||list.find(d=>d.textContent===wish.name))
+const asked=box=>({id:box.value,name:box.selectedOptions[0]?.textContent||''})
+// Browsers tell the names of devices only after the microphone has been allowed once.
+async function findDevices(){
+  let all=[]
+  try{all=await navigator.mediaDevices.enumerateDevices()}catch{}
+  const named=kind=>all.filter(d=>d.kind===kind&&d.label).map(d=>({value:d.deviceId,textContent:d.label}))
+  ownDevices=named('audioinput')
+  speakers=named('audiooutput').filter(d=>!['default','communications'].includes(d.value))
+  showDevices()
+  const box=el('speaker'), can='setSinkId' in audio&&all.some(d=>d.kind==='audiooutput'), now=chosen(speakers,sounds.speaker)
+  el('speakerBox').hidden=!can
+  const missing=sounds.speaker&&!now&&speakers.length
+  redraw(box,[{value:'',textContent:missing?'Same as Windows ('+sounds.speaker.name+' is not connected)':'Same as Windows'},...speakers,...speakers.length?[]:[{value:'ask',textContent:'Show my speakers…'}]].map(o=>make('option',o)))
+  box.value=now?now.value:''
+  await useSpeaker()
+}
+// Music and phone voices. Kanta.exe plays your own voice and gets the name of the speaker in updateVoice.
+async function useSpeaker(){
+  const id=chosen(speakers,sounds.speaker)?.value||''
+  for(const player of [audio,sound])if(player?.setSinkId&&(player.sinkId||'')!==id)try{await player.setSinkId(id)}catch{message('This speaker cannot be used. Choose another one in Settings.')}
+}
+function showDevices(){
+  const phones=[...phoneMics].filter(([,m])=>m.on).map(([phone])=>phoneName(phone)), box=el('device')
+  const list=[...phones.length?[{value:'phones',textContent:phones.length===1?phones[0]:phones.length+' phones'}]:[],...ownDevices]
+  redraw(box,list.map(o=>make('option',o)))
+  box.value=phones.length&&!micStream?'phones':micStream?ownDevice:(chosen(ownDevices,sounds.mic)||ownDevices[0])?.value
+  box.hidden=!phones.length&&list.length<2
+}
+async function micOn(){
+  if(micBusy)return
+  micBusy=true
+  micOff()
+  try{
+    const phones=el('headphones').checked, wish=chosen(ownDevices,sounds.mic)
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId:wish?{exact:wish.value}:undefined,
+      echoCancellation:!phones, noiseSuppression:false, autoGainControl:false}})
+    const ctx=soundEngine()
+    micSource=ctx.createMediaStreamSource(micStream)
+    analyser=ctx.createAnalyser()
+    analyser.fftSize=2048
+    voiceNode=await makeVoiceNode(ctx)
+    micSource.connect(analyser)
+    micSource.connect(voiceNode).connect(ctx.destination)
+    noDirect=false
+    updateVoice()
+    micStream.getAudioTracks()[0].onended=()=>{micOff();message('Microphone disconnected.')}
+    ownDevice=micStream.getAudioTracks()[0].getSettings().deviceId
+    const knew=ownDevices.length
+    await findDevices()
+    // The first time, the names were not known yet: now use the microphone that was chosen before.
+    const better=!knew&&chosen(ownDevices,sounds.mic)
+    if(better&&better.value!==ownDevice){micBusy=false;return micOn()}
+    updateVoice()
+    el('mic').setAttribute('aria-pressed','true')
+    resetScore()
+    startListening()
+    message(media===tube?'Microphone on. YouTube videos cannot be scored, because Kantahanan cannot read their lyrics or notes.':'Microphone on. Sing the whole song to get a score.')
+  }catch(e){
+    micOff()
+    message(e.name==='NotAllowedError'?host==='android'?'Microphone blocked. Allow it in Android Settings > Apps > Kantahanan > Permissions.':'Microphone blocked. Allow it in the browser or in Windows privacy settings.':'No microphone found. Plug one in and try again.')
+  }finally{micBusy=false}
+}
+// ---------- Hear myself ----------
+// On a PC, Kanta.exe plays your voice itself, because that is much quicker than the browser (windows/Voice.cs).
+// Elsewhere, or if that fails, the browser does it with voice.js.
+const VOICES={natural:'Natural',studio:'Studio',echo:'Karaoke echo',hall:'Concert hall',warm:'Warm',bright:'Bright',radio:'Old radio'}
+const QUIET=['Off','Low','Medium','High']
+let direct=0, noDirect=false, voiceBusy=false, voiceAgain=false // direct is the delay in milliseconds, or 0 when the browser does it
+async function makeVoiceNode(ctx){
+  try{
+    await ctx.audioWorklet.addModule('voice.js')
+    return new AudioWorkletNode(ctx,'voice',{channelCount:1,channelCountMode:'explicit',outputChannelCount:[2]})
+  }catch{const node=ctx.createGain();node.gain.value=0;return node} // without voice filters
+}
+function tellVoice(node,level){
+  if(node?.port)node.port.postMessage([level,look.voice,look.quiet])
+  else if(node)node.gain.value=level
+}
+const deviceCode=name=>coded(name.slice(0,90))
+async function updateVoice(){
+  voiceAgain=true
+  if(voiceBusy)return
+  voiceBusy=true
+  while(voiceAgain){
+    voiceAgain=false
+    const level=Number(el('monitor').value), name=micStream?.getAudioTracks()[0].label||'', on=micStream&&level>0
+    if(host==='windows'&&!noDirect){
+      try{
+        const text=on?[level,look.voice,look.quiet,'m'+deviceCode(name),'s'+deviceCode(chosen(speakers,sounds.speaker)?.textContent||'')].join(' '):'off'
+        direct=(await api('voice',text)).delay
+      }catch{direct=0}
+      if(on&&!direct)noDirect=true
+    }else direct=0
+  }
+  voiceBusy=false
+  const own=direct?0:el('monitor').value/100
+  tellVoice(voiceNode,own)
+  for(const [phone,mic] of phoneMics)tellVoice(mic.node,(phoneLevels.get(phone)??70)/100)
+  showVoiceNote()
+}
+function showVoiceNote(){
+  el('voiceNote').textContent=phoneMics.size&&!micStream?'Phone microphones use these too.':!micStream||!Number(el('monitor').value)?'To try these, turn on the microphone and raise Hear myself.'
+    :direct?'Your voice comes back after about '+direct+' milliseconds. Bluetooth headphones and speakers in a TV or monitor add more.'
+    :'Your voice goes through the browser, so it comes back a little late.'
+}
+addEventListener('pagehide',()=>{if(direct)fetch('api/voice',{method:'POST',body:'off',headers:{'X-Kanta':'1'},keepalive:true}).catch(()=>{})})
+
+// ---------- Phones as microphones ----------
+// A phone's voice comes straight from its browser over Wi-Fi (WebRTC). The server only passes on the introduction:
+// the phone's offer, and this page's answer.
+const phoneMics=new Map(), phoneLevels=new Map(), MOST_MICS=4
+// Asks the phone for short packets (less delay) and good quality for singing.
+function forSinging(sdp){
+  const opus=sdp.match(/a=rtpmap:(\d+) opus/i)?.[1]
+  return opus?sdp.replace(new RegExp('(a=fmtp:'+opus+' [^\\r\\n]*)'),'$1;maxaveragebitrate=96000;usedtx=0')+'a=ptime:10\r\n':sdp
+}
+async function phoneMicOn(phone){
+  const offer=await api('mic/offer',phone)
+  if(!offer)return
+  phoneMicOff(phone)
+  if(phoneMics.size>=MOST_MICS)return api('mic/answer',phone+' full')
+  const pc=new RTCPeerConnection(), mic={pc}, ctx=soundEngine()
+  phoneMics.set(phone,mic)
+  pc.ontrack=async e=>{
+    if(e.track.kind!=='audio'||mic.source)return
+    try{e.receiver.jitterBufferTarget=0}catch{}
+    const stream=new MediaStream([e.track])
+    mic.player=Object.assign(new Audio(),{srcObject:stream,muted:true}) // Chromium sends the sound on only while something plays it
+    mic.player.play().catch(()=>{})
+    mic.source=ctx.createMediaStreamSource(stream)
+    mic.analyser=ctx.createAnalyser();mic.analyser.fftSize=2048
+    mic.source.connect(mic.analyser)
+    mic.node=await makeVoiceNode(ctx)
+    if(phoneMics.get(phone)!==mic)return
+    mic.source.connect(mic.node).connect(ctx.destination)
+    updateVoice()
+  }
+  pc.onconnectionstatechange=()=>{
+    if(phoneMics.get(phone)!==mic)return
+    if(pc.connectionState==='connected'){
+      // The first phone takes over from this device's microphone. Someone who wants both can turn that on again.
+      const first=!mic.on&&![...phoneMics.values()].some(m=>m.on), swap=first&&!!micStream
+      mic.on=true
+      if(swap)micOff()
+      if(first)resetScore()
+      startListening();showPhoneMics();shareState()
+      message(phoneName(phone)+' is now '+(swap?'the microphone. The other microphone is off.':'a microphone.'))
+      showAdded(phoneName(phone),'is now a microphone')
+    }
+    if(pc.connectionState==='failed'){phoneMicOff(phone);message(phoneName(phone)+' lost its connection.')}
+  }
+  try{
+    await pc.setRemoteDescription({type:'offer',sdp:atob(offer)})
+    await pc.setLocalDescription(await pc.createAnswer())
+    await gathered(pc)
+    await api('mic/answer',phone+' '+btoa(forSinging(pc.localDescription.sdp)))
+  }catch{phoneMicOff(phone)}
+}
+function phoneMicOff(phone){
+  const mic=phoneMics.get(phone)
+  if(!mic)return
+  phoneMics.delete(phone)
+  mic.pc.close();mic.source?.disconnect();mic.node?.disconnect()
+  if(mic.player)mic.player.srcObject=null
+  startListening();showPhoneMics();shareState()
+}
+function phoneMicsOff(){for(const phone of [...phoneMics.keys()])phoneMicOff(phone)}
+const phoneName=phone=>nameOf(phone)?'Phone of '+nameOf(phone):'A phone'
+function showPhoneMics(){
+  redraw(el('phoneMics'),[...phoneMics].filter(([,m])=>m.on).map(([phone])=>make('div',{},
+    make('span',{textContent:phoneName(phone)+' is a microphone'}),
+    make('button',{textContent:'Turn off',label:'Turn off the microphone of '+phoneName(phone),mark:'p'+phone,onclick:()=>phoneMicOff(phone)}))))
+  showDevices();showVoiceNote()
+}
+// Whose singing counts: the phone of the person who queued the song, else this device's microphone, else the first phone.
+function ears(){
+  const own=phoneMics.get(current.by), first=[...phoneMics.values()].find(m=>m.on)
+  if(own?.on)return {from:own.analyser,late:.18}
+  if(micStream&&analyser)return {from:analyser,late:.08}
+  return first&&{from:first.analyser,late:.18}
+}
+const hearNote=makeEar()
+function startListening(){
+  clearInterval(micTimer)
+  if(ears())micTimer=setInterval(listen,SCORE_STEP*1000)
+  else el('level').value=0
+}
+function listen(){
+  const {from,late}=ears()||{}
+  if(!from)return
+  const wave=new Float32Array(from.fftSize)
+  from.getFloatTimeDomainData(wave)
+  el('level').value=meterLevel(wave)
+  // The microphone hears you slightly after you sing, so compare with a moment ago.
+  if(!media.paused)scorer.add(media.currentTime-late*tempo/100-delay/1000,hearNote(wave,sound.sampleRate,performance.now()/1000),key)
+}
+
+// ---------- Queue and song numbers ----------
+function fullName(song){return song.artist?song.title+' • '+song.artist:song.title}
+function showQueue(){
+  if(!sorting())redraw(el('queue'),orderRows(queue,'q',{
+    name:entry=>entry.song.title,
+    text:(entry,i)=>make('span',{title:fullName(entry.song)},(i+1)+'. '+fullName(entry.song),...nameOf(entry.by)?[make('small',{textContent:'Queued by '+nameOf(entry.by)})]:[]),
+    move:shiftQueued,remove:unqueue}))
+  for(const [song,button] of queueButtons)showQueued(song,button)
+  shareState()
+}
+// Moves a queued song in front of another one, or to the end when before is 0.
+function moveQueued(id,before){
+  const first=queue[0]
+  if(!placeBefore(queue,id,before))return
+  const place=queue.findIndex(q=>q.ticket===id)
+  showQueue()
+  if(queue[0]!==first)prepareNext()
+  message(queue[place].song.title+(place?' is now number '+(place+1)+' in the queue.':' plays next.'))
+}
+function shiftQueued(id,step){
+  const before=ticketBeside(queue,id,step)
+  if(before!==null)moveQueued(id,before)
+}
+// The dragged row belongs to the list as it was drawn, and a song may have started since then.
+const sorting=sortable(el('queue'),(from,to)=>{
+  const rows=rowTickets(el('queue'))
+  if(from!==to)moveQueued(rows[from].ticket,ticketAfter(rows,from,to))
+  showQueue()
+})
+// The Queue button of a song in the library has a tick while that song is in the queue.
+let queueButtons=[]
+function showQueued(song,button){
+  const place=queue.findIndex(q=>q.song.id===song.id)+1
+  button.textContent=place?'✓ Queued':'+ Queue'
+  button.dataset.icon=place?'queued':'queue'
+  button.className=place?'primary':''
+  button.setAttribute('aria-label',place?song.title+' is number '+place+' in the queue. Press to add it again':'Queue '+song.title)
+}
+// A note on top of everything, because the queue itself may be out of sight. #msg tells screen readers the same.
+let addedTimer
+function showAdded(title,more){
+  const note=el('added'), box=document.querySelector?.('dialog[open]')||document.fullscreenElement||document.body
+  if(box&&note.parentNode!==box)box.append(note)
+  el('addedSong').textContent=title;el('addedMore').textContent=more
+  note.hidden=true;void note.offsetWidth;note.hidden=false // starts the movement again for the next song
+  clearTimeout(addedTimer);addedTimer=setTimeout(()=>{note.hidden=true},3500)
+}
+function prepareNext(){
+  const song=queue[0]?.song||randomSong()
+  if(song&&isMidi(song.fileName)&&location.protocol!=='file:')prepare(song).catch(()=>{})
+}
+function unqueue(id){
+  const i=queue.findIndex(q=>q.ticket===id)
+  if(i>=0)queue.splice(i,1)
+  showQueue()
+}
+// True until the first song from the queue has been played.
+const waiting=()=>media.paused&&!current.song&&queue.length>0
+function enqueue(song,by){
+  queue.push({ticket:++ticket,song,by})
+  showQueue()
+  if(queue.length===1)prepareNext()
+  message((nameOf(by)?nameOf(by)+' added ':'Added ')+song.title+'.'+(waiting()?' Press Play to start.':''))
+  showAdded(fullName(song),(nameOf(by)?'Queued by '+nameOf(by):'Queued')+' • '+(waiting()&&queue.length===1?'press Play to start':queue.length===1?'plays next':'number '+queue.length+' in the queue'))
+}
+function byNumber(){
+  const text=el('number').value.trim()
+  return /^\d+$/.test(text)?songs.find(s=>s.number===Number(text)):undefined
+}
+el('number').oninput=()=>{
+  const song=byNumber()
+  el('match').textContent=song?fullName(song):el('number').value.trim()?'No song with that number':'\u00a0'
+}
+el('numberForm').onsubmit=e=>{
+  e.preventDefault()
+  const song=byNumber()
+  if(!song)return message('No song has that number.')
+  enqueue(song)
+  el('number').value=''
+  el('number').oninput()
+}
+
+// ---------- Library, favorites and playlists ----------
+const LIMIT=100
+let first=0 // a long list is drawn in batches of LIMIT songs, one at a time, because many rows make the app slow; this one begins the batch
+let songsFound=0
+// Goes to the next batch (1) or the one before (-1).
+function turnBatch(by){
+  const to=first+by*LIMIT
+  if(to<0||to>=songsFound)return
+  first=to
+  showSongs()
+  el('songs').scrollTop=0
+}
+function openList(){return playlists.find(p=>'list'+p.id===el('view').value)}
+// The songs of a playlist, in its order. Goes through the library once, not once for every song.
+function songsOf(list){
+  const wanted=new Map(list.songIds.map(id=>[id,null]))
+  for(const s of songs)if(wanted.has(s.id))wanted.set(s.id,s)
+  return list.songIds.map(id=>wanted.get(id)).filter(Boolean)
+}
+function showViews(choose=el('view').value){
+  const options=[['all','All songs'],['mine','Without songbook'],['fav','★ Favorites'],...playlists.map(p=>['list'+p.id,p.name])]
+  fillMenu(el('view'),options)
+  el('view').value=options.some(o=>o[0]===choose)?choose:'all'
+}
+const hasGenre=(song,genre)=>genre==='none'?!genresOf(song).length:genresOf(song).includes(genre)
+// Fills the genre menu, with the number of songs in each.
+function showGenres(){
+  const count={none:0}, chosen=el('genre').value
+  for(const s of songs){const own=genresOf(s);if(!own.length)count.none++;for(const g of own)count[g]=(count[g]||0)+1}
+  const options=[['','All genres'],...Object.entries({...GENRES,none:'Not sorted yet'}).filter(([g])=>count[g]||g===chosen).map(([g,name])=>[g,name+' ('+(count[g]||0).toLocaleString()+')'])]
+  fillMenu(el('genre'),options)
+  el('genre').value=chosen||''
+}
+// Sorting tens of thousands of songs takes a moment, so keep the order until something changes.
+// Then start from the old order, because sorting a list that is nearly right is quick.
+let sorted, sortAgain=false
+const byTitle=new Intl.Collator(undefined,{numeric:true}).compare
+function inOrder(){
+  if(!sorted||sortAgain){
+    const left=new Set(songs)
+    sorted=[...(sorted||[]).filter(s=>left.delete(s)),...left].sort((a,b)=>byTitle(a.title,b.title)||a.number-b.number)
+    sortAgain=false
+  }
+  return sorted
+}
+// The songs of the chosen list and genre.
+function shownSongs(){
+  const list=openList(), view=el('view').value
+  const found=list?songsOf(list)
+    :view==='all'?inOrder():inOrder().filter(s=>view==='fav'?s.favorite:!s.included)
+  const genre=el('genre').value
+  return genre?found.filter(s=>hasGenre(s,genre)):found
+}
+const typed=typedSearch()
+function showSongs(){
+  const list=openList(), found=typed(shownSongs(),el('search').value)
+  el('listTools').hidden=!list
+  queueButtons=[]
+  songsFound=found.length
+  if(first>=songsFound)first=Math.max(0,Math.ceil(songsFound/LIMIT)-1)*LIMIT // the list became shorter
+  const more=first+LIMIT<songsFound
+  const cell=(className,...inside)=>make('td',{className},...inside)
+  const rows=found.slice(first,first+LIMIT).map(song=>{
+    const star=make('button',{textContent:song.favorite?'★':'☆',label:'Favorite '+song.title,mark:'s'+song.id,onclick:()=>favorite(song)})
+    star.setAttribute('aria-pressed',String(!!song.favorite))
+    const add=make('button',{mark:'a'+song.id,onclick:()=>enqueue(song)})
+    showQueued(song,add);queueButtons.push([song,add])
+    const kind=song.video?song.outside?'Opens on YouTube':'YouTube':isMidi(song.fileName)?'MIDI':song.lyrics?'Audio':'Audio, no lyrics'
+    return make('tr',{},cell('no',String(song.number)),
+      cell('title',song.title,make('small',{},make('b',{textContent:song.number}),song.artist||'')),
+      cell('artist',song.artist||''),cell('',genresOf(song).map(g=>GENRES[g]).join(', ')),cell('',kind),cell('',String(bestOf(song)||'')),
+      cell('tools',make('div',{},star,...list?[
+        make('button',{textContent:'↑',label:'Move up '+song.title,mark:'u'+song.id,onclick:()=>move(list,song,-1)}),
+        make('button',{textContent:'↓',label:'Move down '+song.title,mark:'d'+song.id,onclick:()=>move(list,song,1)})]:[],
+        make('button',{textContent:'Edit',icon:'edit',label:'Edit '+song.title,mark:'e'+song.id,onclick:()=>openEdit(song)}),add)))
+  })
+  const heads=[['no','No.'],['title','Title'],['artist','Artist'],['','Genre'],['','Type'],['','Best score'],['tools','Buttons']]
+  redraw(el('songs'),[
+    ...rows.length?[make('table',{className:list?'ordered':''},
+      make('thead',{},make('tr',{},...heads.map(([className,textContent])=>make('th',{className,textContent})))),make('tbody',{},...rows))]:[],
+    // On a TV the page is long, so there is a button at its end too.
+    ...more&&isTv()?[make('button',{id:'more',textContent:'Next batch ›',onclick:()=>{turnBatch(1);queueButtons[0]?.[1].focus();el('pager').scrollIntoView()}})]:[]])
+  el('pageBack').hidden=el('pageNext').hidden=songsFound<=LIMIT
+  el('pageBack').setAttribute('aria-disabled',String(!first))
+  el('pageNext').setAttribute('aria-disabled',String(!more))
+  el('count').textContent=!songs.length?'Your library is empty. Add songs below.'
+    :found.length>LIMIT?(first+1).toLocaleString()+'–'+Math.min(first+LIMIT,found.length).toLocaleString()+' of '+found.length.toLocaleString()+' songs'
+    :found.length.toLocaleString()+(found.length===1?' song':' songs')
+  return found
+}
+function refresh(){sortAgain=true;showGenres();showViews();showSongs();shareLibrary()}
+async function favorite(song){
+  song.favorite=!song.favorite
+  await saveOrWarn('songs',song)
+  showSongs();shareLibrary()
+}
+async function move(list,song,by){
+  const from=list.songIds.indexOf(song.id), to=from+by
+  if(to<0||to>=list.songIds.length)return
+  list.songIds.splice(to,0,...list.songIds.splice(from,1))
+  await saveOrWarn('playlists',list)
+  showSongs()
+}
+function searchAgain(){
+  first=0
+  const found=showSongs()
+  el('songs').scrollTop=el('songs').scrollLeft=0
+  return found
+}
+// A mouse can drag the table, like a finger does by itself.
+el('songs').onpointerdown=e=>{
+  const box=el('songs')
+  if(e.pointerType!=='mouse'||e.button||e.target.closest('button')||!e.target.closest('table'))return
+  const left=box.scrollLeft, top=box.scrollTop
+  box.setPointerCapture(e.pointerId)
+  box.classList.add('sliding')
+  box.onpointermove=m=>{box.scrollLeft=left+e.clientX-m.clientX;box.scrollTop=top+e.clientY-m.clientY}
+  box.onpointerup=box.onpointercancel=()=>{box.onpointermove=null;box.classList.remove('sliding')}
+}
+el('pageBack').onclick=()=>turnBatch(-1)
+el('pageNext').onclick=()=>turnBatch(1)
+el('view').onchange=el('genre').onchange=searchAgain
+const suggest=suggestBox(el('search'),el('suggest'),()=>{
+  searchAgain()
+  if(isTv())queueButtons[0]?.[1].focus() // straight to the song
+  else if(matchMedia('(hover:none)').matches)el('search').blur() // puts the keyboard of a phone away
+})
+el('search').oninput=()=>suggest(searchAgain())
+el('newList').onclick=async()=>{
+  const name=prompt('Playlist name')?.trim()
+  if(!name)return
+  const list={name,songIds:[]}
+  if(!await saveOrWarn('playlists',list))return
+  playlists.push(list)
+  showViews('list'+list.id);showSongs()
+  message('Playlist created. Press Edit on a song to add it.')
+}
+el('renameList').onclick=async()=>{
+  const list=openList(), name=prompt('Playlist name',list.name)?.trim()
+  if(!name)return
+  list.name=name
+  await saveOrWarn('playlists',list)
+  refresh()
+}
+el('deleteList').onclick=async()=>{
+  const list=openList()
+  if(!confirm('Delete the playlist "'+list.name+'"? Its songs stay in your library.'))return
+  if(database)await change(store=>store('playlists').delete(list.id));else memory.playlists.delete(list.id)
+  playlists=playlists.filter(p=>p!==list)
+  refresh()
+}
+el('queueList').onclick=()=>{
+  const found=songsOf(openList())
+  for(const song of found)queue.push({ticket:++ticket,song})
+  showQueue()
+  prepareNext()
+  message('Added '+found.length+' songs to the queue.')
+  if(found.length)showAdded(openList().name,found.length+(found.length===1?' song':' songs')+' added to the queue')
+}
+
+// ---------- Songbook ----------
+const removedSongs=()=>recallJson('removedSongs',[])
+// Older versions came with 39 free songs. Forget the ones still saved in this library.
+async function forgetFreeSongs(){
+  const old=songs.filter(s=>s.included&&s.included!=='midi')
+  if(!old.length)return
+  songs=songs.filter(s=>!old.includes(s))
+  if(database)await change(store=>{for(const s of old)store('songs').delete(s.id)})
+}
+// The songbook is one pack file of MIDI songs that comes with the installed app. The list stays in memory.
+// Only songs you change (favorite, key, score and so on) are saved, under an id below zero.
+async function addSongbook(){
+  let names
+  try{const r=await fetch('songs/midi.json');if(!r.ok)return;names=await r.json()}catch{return}
+  const language=new Map
+  try{const r=await fetch('songs/languages.json');if(r.ok)for(const [g,list] of Object.entries(await r.json()))for(const digits of list)language.set(-Number(digits),g)}catch{}
+  for(const s of songs)if(s.id<0)s.language=language.get(s.id)||''
+  const skip=new Set([...removedSongs(),...songs.filter(s=>s.id<0).map(s=>'midi'+s.id)])
+  const fresh=[]
+  for(const name of names){
+    const book=songbookName(name), id=book&&-Number(book.digits)
+    if(id&&!skip.has('midi'+id))fresh.push({id,number:book.number,title:book.title,artist:book.artist,lyrics:'',favorite:false,fileName:book.digits+'.mid',included:'midi',language:language.get(id)||''})
+  }
+  songs=songs.concat(fresh)
+  if(fresh.length)refresh()
+}
+
+// ---------- Adding songs ----------
+async function readLyrics(file){
+  if(file.size>1000000)throw Error('lyrics are over 1 MB')
+  const raw=await file.text()
+  if(!parseLyrics(raw).lines.length)throw Error('lyrics need timestamps like [00:03.50]Hello')
+  return raw
+}
+async function importFiles(files){
+  const isText=f=>/\.(lrc|txt)$/i.test(f.name), texts=files.filter(isText)
+  const tracks=files.filter(f=>!isText(f)&&(/^audio\//.test(f.type)||/\.(mp3|wav|m4a|ogg|opus|flac|aac|mid|midi|kar)$/i.test(f.name)))
+  if(!tracks.length)return message('Choose at least one audio file.')
+  const problems=[], used=new Set()
+  let added=0
+  for(const file of tracks){
+    const name=f=>plain(baseName(f.name))
+    const text=texts.find(t=>name(t)===name(file))||(tracks.length===1&&texts.length===1?texts[0]:null)
+    if(text)used.add(text)
+    if(songs.some(s=>s.fileName===file.name&&s.fileSize===file.size)){problems.push(file.name+': already in library');continue}
+    try{
+      const {title,artist}=songbookName(file.name)||splitName(file.name)
+      const song={number:nextNumber(songs),title,artist,lyrics:text?await readLyrics(text):'',
+        favorite:false,fileName:file.name,fileSize:file.size}
+      await saveNewSong(song,file)
+      songs.push(song)
+      added++
+    }catch(e){problems.push(file.name+': '+(e.name==='QuotaExceededError'?'not enough space':e.message||'could not be saved'))}
+  }
+  for(const t of texts)if(!used.has(t))problems.push(t.name+': no matching audio')
+  refresh()
+  message('Added '+added+(added===1?' song. ':' songs. ')+(problems.length?'Skipped: '+problems.slice(0,3).join('; ')+(problems.length>3?' and '+(problems.length-3)+' more':'')+'.':''))
+}
+// A file button stays usable while earlier files are still being added: the new ones wait for their turn.
+// Its accept list names endings, not kinds such as image/*, because Windows can be slow to look up all endings of a kind.
+function whenChosen(input,add){
+  let last=Promise.resolve()
+  input.onchange=()=>{
+    const files=[...input.files]
+    input.value='' // so that the same file can be chosen again
+    if(files.length)last=last.then(()=>add(files)).catch(()=>{})
+    return last
+  }
+  return files=>last=last.then(()=>add(files)).catch(()=>{})
+}
+const addSongFiles=whenChosen(el('files'),importFiles)
+
+// Files dropped on the window are added too. Without this, the browser would open them and leave Kantahanan.
+{
+  const mark=on=>document.documentElement.classList.toggle('drop',on)
+  globalThis.addEventListener?.('dragover',e=>{e.preventDefault();mark(e.dataTransfer.types.includes('Files'))})
+  globalThis.addEventListener?.('dragleave',e=>{if(!e.relatedTarget)mark(false)})
+  globalThis.addEventListener?.('drop',e=>{
+    e.preventDefault();mark(false)
+    const files=[...e.dataTransfer.files]
+    if(files.length)addSongFiles(files)
+  })
+}
+
+// ---------- Adding YouTube videos ----------
+let videoCheck=0, videoFound='', videoOutside=false, preview
+// YouTube's numbers 101 and 150 mean that the owner does not allow the video in other apps. It also sends 150 for some wrong links.
+function ownerSaysNo(e){return e?.data===101||e?.data===150}
+const watchLink=id=>'https://www.youtube.com/watch?v='+id
+function resetVideo(text,link,href){
+  videoCheck++
+  videoFound='';videoOutside=false
+  preview?.destroy()
+  preview=null
+  el('vBox').replaceChildren()
+  el('vBox').hidden=el('vFields').hidden=el('vSave').disabled=true
+  el('vMsg').textContent=text
+  el('vOpen').textContent=link||''
+  el('vOpen').href=href||''
+}
+// Lets the user add the video. A video that is allowed only on YouTube is opened there when it is its turn.
+function offerVideo(id,text,name,outside){
+  videoFound=id;videoOutside=outside
+  el('vTitle').value=name.title
+  el('vArtist').value=name.artist
+  el('vFields').hidden=el('vSave').disabled=false
+  el('vMsg').textContent=text
+}
+// Opens the video in a small preview without playing it. YouTube reports problems at this point.
+async function checkVideo(){
+  const text=el('vLink').value.trim(), id=videoId(text)
+  if(!id)return resetVideo(text?'There is no YouTube video in that link. Open the video itself and copy its link.':'Find a karaoke video, copy its link and paste it above.',
+    'Search YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent((el('search').value+' karaoke').trim()))
+  const same=songs.find(s=>s.video===id)
+  if(same)return resetVideo('Already in your library as number '+same.number+'.')
+  resetVideo('Checking the video…')
+  const mine=videoCheck, place=make('div')
+  el('vBox').append(place)
+  el('vBox').hidden=false
+  try{
+    let answer
+    const result=new Promise((done,fail)=>{
+      answer=e=>{if(e.data===5)done()} // 5 means ready to play
+      answer.failed=e=>fail(Error(ownerSaysNo(e)?'outside':e?.data===100||e?.data===2?'missing':'unsure'))
+      answer.late=()=>fail(Error('offline'))
+    })
+    result.catch(()=>{})
+    const player=await youtubePlayer(place,{onStateChange:answer,onError:answer.failed})
+    if(mine!==videoCheck)return player.destroy()
+    preview=player
+    player.cueVideoById(id)
+    setTimeout(answer.late,15000)
+    await result
+    if(mine!==videoCheck)return
+    offerVideo(id,'This video works in Kantahanan. Check the title and artist.',videoName(player.getVideoData?.().title||''),false)
+  }catch(e){
+    if(mine!==videoCheck)return
+    if(e.message==='missing')return resetVideo('YouTube cannot find this video. It may be private or removed.','Look on YouTube',watchLink(id))
+    const outside=e.message==='outside', name=videoName(preview?.getVideoData?.().title||'')
+    resetVideo('','Look on YouTube',watchLink(id))
+    offerVideo(id,outside?'YouTube does not let other apps play this video, or the link is wrong. Look on YouTube to be sure. You can still add it: Kantahanan then shows a button that opens it on YouTube. Type the title.'
+      :'Kantahanan could not check this video, perhaps because the internet is slow. You can still add it. Type the title.',name,outside)
+  }
+}
+el('newVideo').onclick=()=>{
+  if(location.protocol==='file:')return message('To add YouTube videos, open Kantahanan as an installed app.')
+  el('vLink').value=''
+  checkVideo()
+  el('videoBox').showModal()
+}
+el('vLink').oninput=checkVideo
+el('vSwap').onclick=()=>{[el('vTitle').value,el('vArtist').value]=[el('vArtist').value,el('vTitle').value]}
+el('vCancel').onclick=()=>el('videoBox').close()
+el('videoBox').onclose=()=>resetVideo('')
+el('vSave').onclick=async()=>{
+  const title=el('vTitle').value.trim()
+  if(!title){el('vMsg').textContent='Enter a title.';return}
+  el('vSave').disabled=true
+  const song={number:nextNumber(songs),title,artist:el('vArtist').value.trim(),lyrics:'',favorite:false,video:videoFound,...videoOutside?{outside:true}:{}}
+  if(!await saveOrWarn('songs',song)){el('vMsg').textContent='Could not save.';el('vSave').disabled=false;return}
+  songs.push(song)
+  el('videoBox').close()
+  refresh()
+  message('Added '+title+' as number '+song.number+'.')
+}
+
+// ---------- Editing a song ----------
+let editing
+function openEdit(song){
+  editing=song
+  el('eTitle').value=song.title
+  el('eArtist').value=song.artist
+  el('eNumber').value=song.number
+  const guess=genresOf({...song,genre:''}).map(g=>GENRES[g]).join(', ')
+  fillMenu(el('eGenre'),[['','Automatic ('+(guess||'not sorted yet')+')'],...Object.entries(GENRES)])
+  el('eGenre').value=song.genre||''
+  el('eLyrics').value=''
+  el('eMsg').textContent=''
+  el('lists').replaceChildren(...playlists.map(p=>
+    make('label',{},make('input',{type:'checkbox',checked:p.songIds.includes(song.id),value:p.id}),'In playlist: '+p.name)))
+  el('eLyricsBox').hidden=!!song.video
+  el('credit').hidden=!song.video
+  el('creditLink').href=song.video?watchLink(song.video):''
+  el('edit').showModal()
+}
+el('eCancel').onclick=()=>el('edit').close()
+el('eSave').onclick=async()=>{
+  const title=el('eTitle').value.trim(), number=Number(el('eNumber').value), file=el('eLyrics').files[0]
+  const fail=s=>{el('eMsg').textContent=s}
+  if(!title)return fail('Enter a title.')
+  if(!Number.isInteger(number)||number<1||number>999999)return fail('Use a number from 1 to 999999.')
+  if(songs.some(s=>s!==editing&&s.number===number))return fail('Another song already uses that number.')
+  let lyrics=editing.lyrics
+  try{if(file)lyrics=await readLyrics(file)}catch(e){return fail('Not saved: '+e.message+'.')}
+  if(lyrics!==editing.lyrics&&prepared?.song===editing)forgetPrepared()
+  Object.assign(editing,{genre:el('eGenre').value,title,number,artist:el('eArtist').value.trim(),lyrics})
+  if(!await saveOrWarn('songs',editing))return fail('Could not save.')
+  for(const box of el('lists').querySelectorAll('input')){
+    const list=playlists.find(p=>p.id===Number(box.value)), has=list.songIds.includes(editing.id)
+    if(box.checked===has)continue
+    list.songIds=has?list.songIds.filter(id=>id!==editing.id):[...list.songIds,editing.id]
+    await saveOrWarn('playlists',list)
+  }
+  el('edit').close()
+  refresh();showQueue()
+}
+el('eDelete').onclick=async()=>{
+  const song=editing
+  if(!confirm('Delete "'+song.title+'" from Kantahanan?'+(song.included||song.video?'':' The original file on your device is not touched.')))return
+  const changed=playlists.filter(p=>p.songIds.includes(song.id))
+  for(const p of changed)p.songIds=p.songIds.filter(id=>id!==song.id)
+  if(database)await change(store=>{
+    store('songs').delete(song.id);store('files').delete(song.id)
+    for(const p of changed)store('playlists').put(p)
+  })
+  else{memory.songs.delete(song.id);memory.files.delete(song.id)}
+  songs=songs.filter(s=>s!==song)
+  if(song.included)remember('removedSongs',JSON.stringify([...removedSongs(),'midi'+song.id]))
+  for(let i=queue.length-1;i>=0;i--)if(queue[i].song===song)queue.splice(i,1)
+  if(picked===song)picked=null
+  if(current.song===song)current.song=null // it may finish playing, but is no longer saved
+  el('edit').close()
+  refresh();showQueue()
+}
+
+// ---------- Phone remote (installed apps only) ----------
+let host='', remoteOn=false // host is 'windows' or 'android' in the installed apps
+const api=(path,body)=>fetch('api/'+path,{method:body===undefined?'GET':'POST',body,headers:{'X-Kanta':'1'}}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()})
+// Every phone has its own number and a name that its owner can change. Queued songs remember the number, so a new name shows everywhere.
+const people=new Map
+const nameOf=by=>people.get(by)||''
+function setName(by,coded){
+  let name=''
+  try{name=decodeURIComponent(coded||'')}catch{}
+  name=[...name.replace(/[\p{C}\p{Z}]+/gu,' ').trim()].slice(0,20).join('') // no hidden or direction-changing characters
+  if(!by||!name||name===people.get(by))return
+  people.set(by,name)
+  showQueue();showSinger();showPhoneMics()
+}
+function showSinger(){el('who').textContent='NOW SINGING'+(nameOf(current.by)?' • '+nameOf(current.by):'')}
+function shareState(){
+  if(!remoteOn)return
+  api('state',JSON.stringify({song:current.name||'',by:nameOf(current.by),line:media===tube?current.song.outside?'Plays only on YouTube':'YouTube video':lineText,playing:!media.paused,time:media.currentTime,
+    total:media.duration||0,key,tempo,delay,random,repeat,volume:Math.round(audio.volume*100),id:current.song?.id,colours,mics:[...phoneMics.keys()],
+    queue:queue.map(q=>({ticket:q.ticket,id:q.song.id,name:fullName(q.song),by:nameOf(q.by)}))})).catch(()=>{})
+}
+function shareLibrary(){
+  if(!remoteOn)return
+  api('library',JSON.stringify(songs.map(s=>({id:s.id,number:s.number,title:s.title,artist:s.artist,favorite:s.favorite,genres:genresOf(s).join(' ')})))).catch(()=>{})
+}
+function command(text){
+  const [action,value,phone,name]=text.split(' '), n=Number(value)
+  if(action==='toggle')el('play').onclick()
+  else if(action==='next')advance()
+  else if(action==='restart')restart()
+  else if(action==='random')setRandom(!random)
+  else if(action==='repeat')setRepeat(!repeat)
+  else if(action==='key')adjust('key',Math.sign(n))
+  else if(action==='tempo')adjust('tempo',5*Math.sign(n))
+  else if(action==='delay')adjust('delay',100*Math.sign(n))
+  else if(action==='volume')setVolume(n)
+  else if(action==='remove')unqueue(n)
+  else if(action==='move')moveQueued(n,Number(phone)||0) // "move 7 5": put ticket 7 in front of ticket 5
+  else if(action==='mic')phoneMicOn(value).catch(()=>{})
+  else if(action==='micoff')phoneMicOff(value)
+  else if(action==='micvol'){phoneLevels.set(value,Math.max(0,Math.min(100,Number(phone)||0)));updateVoice()}
+  else if(action==='name')setName(value,phone) // "name 123 Ana"
+  else if(action==='add'){ // "add 5", or "add 5 123 Ana"
+    const song=songs.find(s=>s.id===n)
+    setName(phone,name)
+    if(song)enqueue(song,phone)
+  }
+}
+async function obeyPhone(){
+  for(;;){
+    try{for(const c of await api('commands'))command(c)}
+    catch{await new Promise(r=>setTimeout(r,2000))}
+  }
+}
+// One QR code holds both the address and the code. The code comes after #, which browsers never send over the network.
+let pairing={urls:[],code:''}, addressNumber=0
+function showPairing(){
+  const url=pairing.urls[addressNumber%pairing.urls.length], grid=url&&qrCode(url+'/#'+pairing.code)
+  el('qr').hidden=!grid
+  el('otherAddress').hidden=pairing.urls.length<2
+  el('address').textContent=url?'Or open '+url+' and enter the code '+pairing.code+'.':remoteOn?'No network found. Connect this device to your Wi-Fi or router, then turn the remote off and on.':''
+  if(!grid)return
+  const border=4, size=grid.length+2*border, dot=8, canvas=el('qr'), pen=canvas.getContext('2d')
+  canvas.width=canvas.height=size*dot
+  pen.fillStyle='#fff';pen.fillRect(0,0,size*dot,size*dot)
+  pen.fillStyle='#000'
+  grid.forEach((row,y)=>row.forEach((on,x)=>{if(on)pen.fillRect((x+border)*dot,(y+border)*dot,dot,dot)}))
+}
+el('otherAddress').onclick=()=>{addressNumber++;showPairing()}
+function showRemote(info){
+  remoteOn=info.on
+  if(!info.on)phoneMicsOff()
+  el('remoteToggle').textContent=info.on?'Turn off':'Turn on'
+  el('remoteText').textContent=info.error||(info.on
+    ?'Scan this with the camera of a phone on the same Wi-Fi, then open the link.'+(host==='windows'?' If Windows asks, allow Kantahanan. If the phone cannot connect, set your home network to Private in Windows Settings > Network & internet.':'')
+    :'Control Kantahanan from your phone over your home Wi-Fi. Anyone with the code can control playback and see your song list until you turn this off.')
+  pairing=info;addressNumber=0
+  showPairing()
+  shareLibrary();shareState()
+}
+el('remote').onclick=()=>el('remoteBox').showModal()
+el('remoteClose').onclick=()=>el('remoteBox').close()
+el('remoteToggle').onclick=async()=>{
+  try{showRemote(await api('remote',remoteOn?'off':'on'))}catch{el('remoteText').textContent='Kantahanan is not responding. Close and reopen it.'}
+}
+
+// ---------- Android ----------
+// The Back button closes what is open. Returns false when there is nothing to close.
+function goBack(){
+  if(globalThis.leaveTyping?.())return true
+  const open=document.querySelector('dialog[open]')
+  if(open){open.close();return true}
+  return !!globalThis.leaveStage?.()
+}
+// Another app is opened: pause, and stop listening.
+function leaveApp(){
+  if(!media.paused)media.pause()
+  if(micStream){micOff();message('Microphone off.')}
+  phoneMicsOff()
+}
+
+// ---------- Buttons ----------
+el('play').onclick=()=>media===tube&&current.song?.outside?globalThis.open(watchLink(current.song.video),'_blank','noopener'):waiting()?advance():media.paused?play():media.pause()
+el('skip').onclick=advance
+el('restart').onclick=restart
+el('seek').oninput=e=>{scoreShown=false;media.currentTime=Number(e.target.value);render()}
+el('early').onclick=()=>adjust('delay',-100)
+el('late').onclick=()=>adjust('delay',100)
+el('keyDown').onclick=()=>adjust('key',-1)
+el('keyUp').onclick=()=>adjust('key',1)
+el('slower').onclick=()=>adjust('tempo',-5)
+el('faster').onclick=()=>adjust('tempo',5)
+el('volume').oninput=()=>setVolume(Number(el('volume').value))
+el('mic').onclick=()=>{if(micStream){micOff();message('Microphone off.')}else return micOn()}
+el('headphones').onchange=()=>{setSounds({headphones:el('headphones').checked});if(micStream)return micOn()}
+el('device').onchange=()=>{
+  if(el('device').value==='phones'){micOff();return message('Only phones are microphones now.')}
+  setSounds({mic:asked(el('device'))})
+  if(micStream||ears())return micOn()
+  message('Kantahanan will use '+sounds.mic.name+' when you turn on the microphone.')
+}
+el('speaker').onchange=async()=>{
+  if(el('speaker').value==='ask'){
+    // Listening for a moment is the only way a browser gives the names. Nothing is recorded.
+    try{(await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop())}
+    catch{message('To choose a speaker, allow the microphone once. Browsers show the names of speakers only then.')}
+    return findDevices()
+  }
+  setSounds({speaker:el('speaker').value?asked(el('speaker')):null})
+  await findDevices();updateVoice()
+}
+if(globalThis.navigator?.mediaDevices)navigator.mediaDevices.ondevicechange=async()=>{await findDevices();updateVoice()} // something was plugged in or out
+el('monitor').oninput=()=>{
+  el('monitorNow').textContent=el('monitor').value+'%'
+  setSounds({hear:Number(el('monitor').value)})
+  updateVoice()
+  if(!el('headphones').checked&&el('monitor').value>0)message('Lower this if you hear a howl. Headphones work best.')
+}
+el('full').onclick=async()=>{
+  try{await el('stage').requestFullscreen()}catch{message('Full screen unavailable in this browser.')}
+}
+el('random').onclick=()=>setRandom(!random)
+el('repeat').onclick=()=>setRepeat(!repeat)
+el('stage').onclick=e=>{if(document.fullscreenElement&&!e.target.closest('[data-at]'))document.exitFullscreen()}
+for(let j=0;j<41;j++){
+  const bar=make('i')
+  bar.style.height=8+32*Math.abs(Math.sin(j*.56)*Math.cos(j*.15))+'px'
+  bar.style.animationDelay=-j*.12+'s'
+  el('meter').append(bar)
+}
+
+// ---------- Settings: theme, lyrics and the size of the lyrics box ----------
+const INKS={'#ffffff':'White (normal)','#ffe14d':'Yellow','#ffb347':'Orange','#ff9ecb':'Pink','#ff7a7a':'Red','#7dffb0':'Green','#7fe3ff':'Light blue','#cdb0ff':'Purple',own:'My own colour…'}
+const EDGES={'#000000':'Black','#ffffff':'White','#12206b':'Dark blue','#4a0f63':'Dark purple','#7a0c1e':'Dark red','#0b4a2a':'Dark green','#d9480f':'Orange',own:'My own colour…'}
+const BREAKS={dots:'Three dots that fill',number:'A number that counts down'}
+const TURNS={order:'In the order of the list',random:'Random'}
+const THEMES={night:'Midnight (normal)',song:'Song colours',ocean:'Ocean',forest:'Forest',sunset:'Sunset',rose:'Rose',gold:'Black and gold',light:'Light'}
+const NORMAL={theme:'night',size:100,side:0,lite:false,waves:false,icons:true,hints:true,tall:0,right:0,voice:'natural',quiet:0,scoring:'normal',breaks:'dots',dim:45,turns:'order',every:20,ink:'#ffffff',ownInk:'#ff9ecb',outline:0,edge:'#000000',ownEdge:'#2b1a6b'} // tall and right are shares of the window; 0 is automatic
+const look={...NORMAL,...recallJson('look')}
+// The colours and sizes of the lyrics. They are set on the stage and not on the whole page, so that the browser has little to work out again.
+function showInk(){
+  const style=el('stage').style, rgb=(colour,own)=>(colour==='own'?own:colour).match(/\w\w/g).map(h=>parseInt(h,16)), ink=rgb(look.ink,look.ownInk)
+  for(const [name,value] of Object.entries({'--ink':ink.join(' '),'--faint':ink.map(n=>Math.round(n*.5)).join(' '),
+    '--line-ink':rgb(look.edge,look.ownEdge).join(' '),'--thick':look.outline,'--dim':look.dim+'%','--side':look.side+'%'}))style.setProperty(name,value)
+}
+function showLook(){
+  const root=document.documentElement, limit=(v,low,high,normal)=>v>=low&&v<=high?v:normal
+  if(!THEMES[look.theme])look.theme='night'
+  look.size=limit(look.size,50,150,100);look.side=limit(look.side,0,30,0)
+  look.dim=limit(look.dim,0,90,45)
+  look.every=limit(look.every,3,3600,NORMAL.every)
+  if(!Object.hasOwn(TURNS,look.turns))look.turns=NORMAL.turns
+  el('turns').value=look.turns
+  if(document.activeElement!==el('every'))el('every').value=look.every
+  if(!Object.hasOwn(INKS,look.ink))look.ink=NORMAL.ink
+  if(!Object.hasOwn(EDGES,look.edge))look.edge=NORMAL.edge
+  for(const own of ['ownInk','ownEdge'])if(!/^#[0-9a-f]{6}$/i.test(look[own]))look[own]=NORMAL[own]
+  look.outline=limit(look.outline,0,10,0)
+  if(!Object.hasOwn(BREAKS,look.breaks))look.breaks='dots'
+  if(!VOICES[look.voice])look.voice='natural'
+  if(!QUIET[look.quiet])look.quiet=0
+  if(!Object.hasOwn(LEVELS,look.scoring))look.scoring='normal'
+  if(scorer)scorer.level=look.scoring
+  el('strictness').value=look.scoring
+  el('voice').value=look.voice;el('quiet').value=look.quiet
+  el('theme').value=look.theme;el('breaks').value=look.breaks
+  el('ink').value=look.ink;el('ownInk').value=look.ownInk;el('ownInkBox').hidden=look.ink!=='own'
+  el('outline').value=look.outline;el('outlineNow').textContent=look.outline||'off';el('outlineBox').hidden=!look.outline
+  el('edge').value=look.edge;el('ownEdge').value=look.ownEdge;el('ownEdgeBox').hidden=look.edge!=='own'
+  el('dim').value=look.dim;el('dimNow').textContent=look.dim+'%'
+  el('lyricSize').value=look.size;el('lyricSizeNow').textContent=look.size+'%'
+  el('lyricSide').value=look.side;el('lyricSideNow').textContent=look.side+'%'
+  el('lite').checked=look.lite;el('bars').checked=look.waves;el('icons').checked=look.icons;el('hints').checked=look.hints
+  if(!root?.style)return
+  root.dataset.theme=look.theme
+  root.classList.toggle('noBars',!look.waves)
+  root.classList.toggle('lite',look.lite)
+  root.classList.toggle('numbers',look.breaks==='number')
+  showInk()
+  root.classList.toggle('outlined',look.outline>0)
+  moveBackground()
+  root.classList.toggle('icons',look.icons)
+  root.classList.toggle('tall',look.tall>0)
+  root.style.setProperty('--tall',look.tall+'vh')
+  if(look.right>0)root.style.setProperty('--right','clamp(330px,'+look.right+'vw,calc(min(100vw,2000px) - 620px))');else root.style.removeProperty('--right')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim())
+  songColours()
+  sizeWords()
+}
+// Your own backgrounds: pictures and videos that take turns. The file store keeps the list ({ticket,name}, in order)
+// under the name "backgrounds" and each file under "background " and its ticket.
+let backgrounds=[], backgroundVideo
+let shownBackground=0, shownSince=0 // the ticket on the screen, and since when
+let turnTimer, turnJob=0
+const usedBackgrounds=new Set() // had a turn in this random round
+const FADE=1500 // the same as in the style sheet
+const backgroundKey=ticket=>'background '+ticket
+// Files that could not be saved wait in memory until Kantahanan closes.
+const backgroundFile=async ticket=>memory.files.get(backgroundKey(ticket))||readFile(backgroundKey(ticket))
+// Saves the list, together with one new file or without some old ones.
+async function saveBackgrounds(added,file,removed=[]){
+  for(const ticket of removed)memory.files.delete(backgroundKey(ticket))
+  if(!database){if(file)memory.files.set(backgroundKey(added),file);return}
+  await change(store=>{
+    const files=store('files')
+    if(file)files.put(file,backgroundKey(added))
+    for(const ticket of removed)files.delete(backgroundKey(ticket))
+    files.put(backgrounds.filter(b=>!memory.files.has(backgroundKey(b.ticket))),'backgrounds')
+  })
+}
+const freshTicket=()=>backgrounds.reduce((most,b)=>Math.max(most,b.ticket),0)+1
+async function loadBackgrounds(){
+  backgrounds=await readFile('backgrounds')||[]
+  // Before 3.9.0 there was one background.
+  const old=await readFile('background')
+  if(old){
+    const entry={ticket:freshTicket(),name:old.name||'My background'}
+    backgrounds.unshift(entry)
+    await change(store=>{
+      store('files').put(old,backgroundKey(entry.ticket));store('files').put(backgrounds,'backgrounds');store('files').delete('background')
+    }).catch(()=>memory.files.set(backgroundKey(entry.ticket),old))
+  }
+  showBackgrounds()
+  if(backgrounds.length)await turnBackground()
+}
+// A video stands still with simple lyrics, which are for slow devices, and behind a YouTube video.
+function moveBackground(){
+  const video=backgroundVideo
+  if(video){
+    video.loop=backgrounds.length<2
+    if(look.lite||media===tube)video.pause()
+    else if(!video.ended||video.loop)video.play().catch(()=>{})
+  }
+  planTurn()
+}
+// A picture stays for the chosen seconds and a video until its end. One that stands still counts as a picture.
+// Nothing takes turns while nobody can see it.
+function planTurn(){
+  clearTimeout(turnTimer)
+  if(backgrounds.length<2||!shownBackground||document.hidden||media===tube)return
+  if(backgroundVideo&&!look.lite){if(backgroundVideo.ended)turnBackground()} // else its onended comes here
+  else turnTimer=setTimeout(()=>turnBackground(),Math.max(0,shownSince+look.every*1000-performance.now()))
+}
+// Shows the next background. One that cannot be opened is passed over.
+async function turnBackground(after=shownBackground){
+  const job=++turnJob
+  let ticket=after
+  for(let tries=backgrounds.length;tries>0;tries--){
+    ticket=nextTurn(backgrounds,ticket,look.turns==='random',usedBackgrounds)
+    if(ticket===shownBackground)break
+    const node=await openBackground(await backgroundFile(ticket).catch(()=>null))
+    if(job!==turnJob)return closeBackground(node)
+    if(node)return showBackground(ticket,node)
+    usedBackgrounds.add(ticket)
+  }
+  if(!shownBackground)return noBackground()
+  // Nothing else can be shown: this one stays for another turn.
+  shownSince=performance.now()
+  if(backgroundVideo)backgroundVideo.currentTime=0
+  moveBackground()
+}
+// Makes a picture or video ready to show, or returns null for a file that this browser cannot show.
+async function openBackground(file){
+  if(!file)return null
+  const video=/^video\//.test(file.type), src=URL.createObjectURL(file)
+  const node=video?make('video',{muted:true,loop:true,playsInline:true,preload:'auto',src}):make('img',{alt:'',src})
+  try{
+    if(!video)await node.decode()
+    else{
+      await new Promise((done,fail)=>{node.onloadeddata=done;node.onerror=fail;setTimeout(fail,20000)})
+      if(!node.videoWidth)throw Error('only sound')
+    }
+    return node
+  }catch{closeBackground(node);return null}
+}
+function closeBackground(node){
+  if(!node?.getAttribute('src'))return
+  node.pause?.()
+  URL.revokeObjectURL(node.src)
+  node.removeAttribute('src')
+  node.remove()
+}
+function showBackground(ticket,node){
+  const old=[...el('backdrop').children]
+  turnJob++ // one that is still being opened comes too late
+  el('backdrop').append(node)
+  setTimeout(()=>old.forEach(closeBackground),FADE+100)
+  backgroundVideo=node.pause?node:null
+  if(backgroundVideo){node.onended=planTurn;node.onerror=()=>{if(node===backgroundVideo&&backgrounds.length>1)turnBackground()}}
+  shownBackground=ticket;shownSince=performance.now();usedBackgrounds.add(ticket)
+  el('backdrop').hidden=false
+  document.documentElement.classList.add('pictured')
+  showBackgrounds()
+  moveBackground()
+}
+function noBackground(){
+  turnJob++
+  ;[...el('backdrop').children||[]].forEach(closeBackground)
+  backgroundVideo=null;shownBackground=0;usedBackgrounds.clear()
+  el('backdrop').hidden=true
+  document.documentElement?.classList.remove?.('pictured')
+  planTurn()
+}
+// The list in Settings.
+function showBackgrounds(){
+  el('backgroundTools').hidden=!backgrounds.length
+  el('turnBox').hidden=backgrounds.length<2
+  if(!sortingBackgrounds())redraw(el('backgrounds'),orderRows(backgrounds,'b',{
+    name:entry=>entry.name,
+    text:(entry,i)=>make('span',{},(i+1)+'. '+entry.name,...entry.ticket===shownBackground?[make('small',{textContent:'On the screen now'})]:[]),
+    move:(ticket,step)=>{const before=ticketBeside(backgrounds,ticket,step);if(before!==null)moveBackgroundTo(ticket,before)},
+    remove:removeBackground}))
+}
+const backgroundNote=text=>{el('backgroundNote').textContent=text}
+function moveBackgroundTo(ticket,before){
+  if(!placeBefore(backgrounds,ticket,before))return
+  showBackgrounds()
+  const place=backgrounds.findIndex(b=>b.ticket===ticket)
+  backgroundNote(backgrounds[place].name+' is now number '+(place+1)+'.')
+  saveBackgrounds().catch(()=>backgroundNote('The new order could not be saved.'))
+}
+const sortingBackgrounds=sortable(el('backgrounds'),(from,to)=>{
+  const rows=rowTickets(el('backgrounds'))
+  if(from!==to)moveBackgroundTo(rows[from].ticket,ticketAfter(rows,from,to))
+  showBackgrounds()
+})
+async function removeBackground(ticket){
+  const at=backgrounds.findIndex(b=>b.ticket===ticket)
+  if(at<0)return
+  const [{name}]=backgrounds.splice(at,1), next=backgrounds[at]||backgrounds[at-1]
+  usedBackgrounds.delete(ticket)
+  backgroundNote(name+' is removed. Your own file is not touched.')
+  if(ticket===shownBackground){
+    if(!next)noBackground()
+    else{shownBackground=0;turnBackground(backgrounds.at(at-1).ticket)}
+  }
+  showBackgrounds()
+  if(next)el('backgrounds').querySelector('[data-mark="b'+next.ticket+'"]')?.focus();else el('ownBackground').focus()
+  moveBackground()
+  await saveBackgrounds(0,null,[ticket]).catch(()=>{})
+}
+async function removeBackgrounds(){
+  const tickets=backgrounds.map(b=>b.ticket)
+  backgrounds=[]
+  noBackground();showBackgrounds();backgroundNote('')
+  await saveBackgrounds(0,null,tickets).catch(()=>{})
+}
+whenChosen(el('ownBackground'),async files=>{
+  const refused=[]
+  let added=0, unsaved=false
+  for(const [i,file] of files.entries()){
+    backgroundNote('Opening '+file.name+(files.length>1?' ('+(i+1)+' of '+files.length+')':'')+'…')
+    const node=/^(image|video)\//.test(file.type)?await openBackground(file):null
+    if(!node){refused.push(file.name);continue}
+    const ticket=freshTicket()
+    backgrounds.push({ticket,name:file.name})
+    if(added++){closeBackground(node);showBackgrounds()}else showBackground(ticket,node) // the first new one appears at once
+    try{await saveBackgrounds(ticket,file)}catch{memory.files.set(backgroundKey(ticket),file);unsaved=true}
+  }
+  moveBackground()
+  backgroundNote([
+    added?added+(added>1?' backgrounds':' background')+' added.':'',
+    refused.length?'Kantahanan cannot show '+refused.join(', ')+'. Try an MP4 or WebM video, or a JPG or PNG picture.':'',
+    unsaved?'Some could not be saved, perhaps because this device is out of space. They stay until you close Kantahanan.':''].filter(Boolean).join(' '))
+})
+el('backgroundRemove').onclick=()=>{
+  if(backgrounds.length>1&&!confirm('Remove all '+backgrounds.length+' backgrounds? Your own files are not touched.'))return
+  el('ownBackground').focus()
+  return removeBackgrounds()
+}
+el('turns').onchange=()=>{usedBackgrounds.clear();setLook({turns:el('turns').value})}
+// Counts when the typing is done, not at the 2 of 20. A number that is too small or large goes back.
+el('every').onchange=el('every').onblur=()=>{
+  const n=Math.round(Number(el('every').value))
+  if(n>=3&&n<=3600&&n!==look.every)setLook({every:n})
+  el('every').value=look.every
+}
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)moveBackground()})
+// The colours of the theme, for the phone remote. Its page knows the same names.
+let colours={}
+const SHARED=['bg','card','line','rim','button','text','soft','accent','on','focus','s2','s3']
+// The "Song colours" theme gives every song its own colours.
+function songColours(){
+  const root=document.documentElement
+  if(!root?.style)return
+  let n=0
+  for(const c of current.name||'')n=(n*31+c.codePointAt(0))%360
+  const on=look.theme==='song'
+  for(const [name,colour] of [['--s1',`hsl(${n} 70% 48%)`],['--s2',`hsl(${(n+70)%360} 60% 38%)`],['--s3',`hsl(${(n+35)%360} 55% 16%)`]])
+    if(on)root.style.setProperty(name,colour);else root.style.removeProperty(name)
+  const now=getComputedStyle(root)
+  colours=Object.fromEntries(SHARED.map(name=>[name,now.getPropertyValue('--'+name).trim()]))
+}
+// For a control that is being dragged: at most one change for every picture on the screen, and saved when the hand rests.
+let dragged=null, restTimer
+function dragLook(changes,show){
+  Object.assign(look,changes)
+  clearTimeout(restTimer)
+  restTimer=setTimeout(()=>setLook({}),300)
+  if(!dragged)requestAnimationFrame(()=>{const work=dragged;dragged=null;work()})
+  dragged=show
+}
+function setLook(changes){
+  Object.assign(look,changes)
+  showLook()
+  remember('look',JSON.stringify(look))
+}
+fillMenu(el('strictness'),Object.entries(LEVELS).map(([value,{name}])=>[value,name]))
+fillMenu(el('voice'),Object.entries(VOICES))
+fillMenu(el('quiet'),Object.entries(QUIET))
+fillMenu(el('theme'),Object.entries(THEMES))
+fillMenu(el('ink'),Object.entries(INKS))
+fillMenu(el('edge'),Object.entries(EDGES))
+fillMenu(el('breaks'),Object.entries(BREAKS))
+fillMenu(el('turns'),Object.entries(TURNS))
+el('look').onclick=()=>el('lookBox').showModal()
+el('lookClose').onclick=()=>el('lookBox').close()
+el('lookReset').onclick=()=>{setLook({...NORMAL});removeBackgrounds();setSounds({speaker:null});render();findDevices().then(updateVoice);showSongs()}
+el('strictness').onchange=()=>{setLook({scoring:el('strictness').value});showSongs()}
+el('voice').onchange=()=>{setLook({voice:el('voice').value});updateVoice()}
+el('quiet').onchange=()=>{setLook({quiet:Number(el('quiet').value)});updateVoice()}
+el('theme').onchange=()=>{setLook({theme:el('theme').value});shareState()}
+el('lyricSize').oninput=()=>dragLook({size:Number(el('lyricSize').value)},()=>{el('lyricSizeNow').textContent=look.size+'%';sizeWords()})
+el('lyricSide').oninput=()=>dragLook({side:Number(el('lyricSide').value)},()=>{el('lyricSideNow').textContent=look.side+'%';showInk();centre()})
+el('ink').onchange=()=>setLook({ink:el('ink').value})
+el('outline').oninput=()=>setLook({outline:Number(el('outline').value)})
+el('edge').onchange=()=>setLook({edge:el('edge').value})
+el('ownEdge').oninput=()=>dragLook({ownEdge:el('ownEdge').value},showInk)
+el('ownInk').oninput=()=>dragLook({ownInk:el('ownInk').value},showInk)
+el('breaks').onchange=()=>{setLook({breaks:el('breaks').value});render()}
+el('dim').oninput=()=>dragLook({dim:Number(el('dim').value)},()=>{el('dimNow').textContent=look.dim+'%';showInk()})
+el('icons').onchange=()=>setLook({icons:el('icons').checked})
+el('hints').onchange=()=>{hideHint();setLook({hints:el('hints').checked})}
+el('lite').onchange=()=>{setLook({lite:el('lite').checked});render()}
+el('bars').onchange=()=>setLook({waves:el('bars').checked})
+// The name of a button, shown while the mouse is on it, after a tap, or while the keyboard or TV remote has chosen it.
+let hintFor, hintTimer
+function hideHint(){clearTimeout(hintTimer);hintFor=null;el('hint').hidden=true}
+function showHint(button){
+  const icon=look.icons&&button.dataset.icon, name=button.getAttribute('aria-label')||button.textContent.replace(/^[^\p{L}]+|[^\p{L}\p{N}]+$/gu,'')
+  const shortcut=button.dataset.key&&matchMedia('(hover:hover)').matches&&!isTv()?button.dataset.key:''
+  if(!look.hints||!name||!icon&&!shortcut&&!button.hasAttribute('aria-label'))return hideHint()
+  hintFor=button
+  const hint=el('hint')
+  hint.textContent=name+(shortcut?' ('+shortcut+')':'')
+  hint.hidden=false
+  const b=button.getBoundingClientRect(), w=hint.offsetWidth, h=hint.offsetHeight
+  hint.style.left=Math.max(6,Math.min(innerWidth-w-6,b.left+b.width/2-w/2))+'px'
+  hint.style.top=(b.top-h-8>4?b.top-h-8:b.bottom+8)+'px'
+}
+{
+  const buttonOf=e=>e.target.closest?.('main button:not(#grip)')
+  globalThis.addEventListener?.('pointerover',e=>{
+    const button=buttonOf(e)
+    if(button===hintFor&&button)return
+    hideHint()
+    if(!button)return
+    if(e.pointerType==='touch'){showHint(button);hintTimer=setTimeout(hideHint,1300)}
+    else hintTimer=setTimeout(()=>showHint(button),250)
+  })
+  globalThis.addEventListener?.('focusin',e=>{const button=buttonOf(e);if(button?.matches(':focus-visible'))showHint(button);else if(hintFor&&!hintFor.matches(':hover'))hideHint()})
+  // Moving with a TV remote or the keyboard scrolls the page: show the name again when that has finished.
+  let back
+  globalThis.addEventListener?.('scroll',()=>{
+    const button=hintFor||back
+    hideHint();back=null
+    if(button&&button===document.activeElement&&button.matches(':focus-visible')){
+      back=button
+      hintTimer=setTimeout(()=>{back=null;showHint(button)},200)
+    }
+  },true)
+  // The name can change with a click, such as Play and Pause. The button itself may also be gone.
+  globalThis.addEventListener?.('click',()=>setTimeout(()=>{if(hintFor?.isConnected)showHint(hintFor);else hideHint()},60))
+}
+// The corner of the lyrics box: drag it, or use the arrow keys. Up and down change the height, left and right the width.
+// Every change counts from the sizes at the start, so that the box never jumps when the corner is pressed.
+const stageSizes=()=>({height:el('stage').getBoundingClientRect().height,right:document.querySelector('aside').getBoundingClientRect().width})
+function resizeStage(from,wider,taller){
+  const side=globalThis.matchMedia('(min-width:1100px) and (min-height:680px)').matches
+  const changes={tall:Math.max(230,Math.min(innerHeight*.9,from.height+taller))/innerHeight*100}
+  // The queue and library take what is left. The page is at most 2000 wide, also in a wider window.
+  if(side)changes.right=Math.max(330,Math.min(Math.min(innerWidth,2000)-620,from.right-wider))/innerWidth*100
+  setLook(changes)
+}
+el('grip').onpointerdown=e=>{
+  const grip=el('grip'), from=stageSizes()
+  let moved=false
+  e.preventDefault()
+  grip.setPointerCapture(e.pointerId)
+  grip.onpointermove=m=>{
+    const x=m.clientX-e.clientX, y=m.clientY-e.clientY
+    if(!moved&&Math.hypot(x,y)<4)return // only a click
+    moved=true
+    el('stage').classList.add('resizing')
+    resizeStage(from,x,y)
+  }
+  grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;el('stage').classList.remove('resizing')}
+}
+el('grip').ondblclick=()=>setLook({tall:0,right:0})
+el('grip').onkeydown=e=>{
+  const step={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key]
+  if(!step)return
+  e.preventDefault();e.stopPropagation()
+  resizeStage(stageSizes(),step[0],step[1])
+}
+showLook()
+if(globalThis.ResizeObserver){new ResizeObserver(sizeWords).observe(el('words'));new ResizeObserver(sizeVideo).observe(el('stage'))}
+
+// ---------- Keyboard shortcuts ----------
+let tipTimer
+function tip(text){
+  el('tip').textContent=text
+  clearTimeout(tipTimer)
+  tipTimer=setTimeout(()=>{el('tip').textContent=''},1800)
+}
+function jump(seconds){
+  scoreShown=false
+  media.currentTime=Math.max(0,Math.min(media.duration||0,media.currentTime+seconds))
+  render()
+  tip(clock(media.currentTime))
+}
+function louder(by){setVolume(Math.round(audio.volume*100)+by);tip('Music '+Math.round(audio.volume*100)+'%')}
+function nudge(what,by,id){adjust(what,by);tip(el(id).textContent)}
+// Each row: the keys, their name in the list, the explanation and the action.
+const shortcuts=[
+  [[' '],'Space','Play or pause',()=>el('play').onclick()],
+  [['n'],'N','Next song',()=>{tip('Next song');advance()}],
+  [['r'],'R','Start the song again',()=>{restart();tip('From the start')}],
+  [['arrowleft'],'←','Back 5 seconds',()=>jump(-5)],
+  [['arrowright'],'→','Forward 5 seconds',()=>jump(5)],
+  [['arrowup'],'↑','Music louder',()=>louder(5)],
+  [['arrowdown'],'↓','Music softer',()=>louder(-5)],
+  [['+','='],'+','Key higher',()=>nudge('key',1,'key')],
+  [['-'],'−','Key lower',()=>nudge('key',-1,'key')],
+  [['.','>'],'.','Faster',()=>nudge('tempo',5,'tempo')],
+  [[',','<'],',','Slower',()=>nudge('tempo',-5,'tempo')],
+  [[']'],']','Lyrics later',()=>nudge('delay',100,'offset')],
+  [['['],'[','Lyrics earlier',()=>nudge('delay',-100,'offset')],
+  [['x'],'X','Random next on or off',()=>{setRandom(!random);tip(el('random').textContent)}],
+  [['l'],'L','Repeat song on or off',()=>{setRepeat(!repeat);tip(el('repeat').textContent)}],
+  [['m'],'M','Microphone on or off',()=>el('mic').onclick()],
+  [['f'],'F','Full screen on or off',()=>document.fullscreenElement?document.exitFullscreen():el('full').onclick()],
+  [['/'],'/','Search songs',()=>goTo('search')],
+  [['#'],'0–9','Type a song number, then Enter',()=>goTo('number')],
+  [['s'],'S','Settings: theme and lyrics',()=>{if(document.fullscreenElement)document.exitFullscreen();el('lookBox').showModal()}],
+  [['?'],'?','Show this list',()=>el('keysBox').showModal()]]
+function goTo(id){
+  if(document.fullscreenElement)document.exitFullscreen()
+  el(id).focus()
+  el(id).select?.()
+}
+let usingMouse=false // after a mouse click, Space and the arrows control the song, not the button that was clicked
+globalThis.addEventListener?.('pointerdown',()=>{usingMouse=true},true)
+globalThis.navigator?.mediaSession?.setActionHandler('nexttrack',advance) // the Next key on media keyboards
+globalThis.addEventListener?.('keydown',e=>{
+  const key=e.key.toLowerCase(), on=e.target
+  if(key==='tab')usingMouse=false
+  if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]')||isTv())return
+  if(on.matches?.('select,input:not([type=range],[type=checkbox],[type=file])')){
+    if(key==='escape')on.blur()
+    return
+  }
+  if(!usingMouse&&(on.matches?.('button,a,input')&&key===' '||on.matches?.('[type=range]')&&key.startsWith('arrow')))return
+  if(/^\d$/.test(key)){goTo('number');el('number').value='';return} // the browser then types the digit
+  const found=shortcuts.find(s=>s[0].includes(key))
+  if(!found||e.repeat&&!/^arrow|^[-+=.,[\]]$/.test(key))return
+  e.preventDefault()
+  found[3]()
+})
+el('keysList').append(...shortcuts.map(([,name,what])=>make('tr',{},make('td',{},make('kbd',{textContent:name})),make('td',{textContent:what}))))
+el('keys').onclick=()=>el('keysBox').showModal()
+el('keysClose').onclick=()=>el('keysBox').close()
+
+// ---------- Start ----------
+showModes()
+demo()
+sounds.hear=Math.max(0,Math.min(100,Number(sounds.hear)||0))
+el('monitor').value=sounds.hear;el('monitorNow').textContent=sounds.hear+'%';el('headphones').checked=!!sounds.headphones
+if(globalThis.navigator?.mediaDevices)findDevices()
+if(recall('volume'))setVolume(Number(recall('volume'))) // as loud as last time
+async function start(){
+  try{
+    database=await openDatabase()
+    navigator.storage?.persist?.().catch(()=>{}) // ask the browser not to clear songs when space is low
+  }catch{message('Songs cannot be saved in this browser window. They last until you close it.')}
+  songs=await readAll('songs')
+  playlists=await readAll('playlists')
+  await forgetFreeSongs().catch(()=>{})
+  loadBackgrounds().catch(()=>{})
+  refresh()
+  if(location.protocol==='file:')return
+  await addSongbook()
+  if(songs.length)message('Choose a song from the library, or type its number.')
+  try{
+    const info=await api('info')
+    host=info.app
+    if(host==='android')midiHelper().postMessage({warm:true}) // reads the instruments now, so that the first song starts sooner
+    if(info.tv)document.head.append(make('script',{src:'tv.js'}))
+  }catch{}
+  if(host){
+    el('remote').hidden=false
+    showRemote(await api('remote','status'))
+    setInterval(shareState,1000)
+    obeyPhone()
+  }else if('serviceWorker' in navigator)
+    navigator.serviceWorker.register('./sw.js').catch(()=>message('Offline setup failed. Check your connection.'))
+}
+const ready=start()
+</script>
+</html>

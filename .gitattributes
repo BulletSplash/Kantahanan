@@ -1,0 +1,9 @@
+# Text files keep the same line endings on every computer.
+* text=auto eol=lf
+
+# These are not text: Git must not change them.
+*.png binary
+*.jpg binary
+*.wav binary
+*.sf2 binary
+*.pdf binary
