@@ -192,6 +192,9 @@ dialog{background:var(--card);color:inherit;border:1px solid var(--rim);border-r
 a{color:var(--accent)}
 dialog::backdrop{background:#000a}
 dialog input:not([type=checkbox]){width:100%}
+#scanList{max-height:45vh;overflow-y:auto;overflow-wrap:anywhere;margin:12px 0}
+#scanList>:is(label,div){display:flex;gap:10px;margin:0;border-top:1px solid var(--line);padding:9px 0;color:inherit}
+#scanList small{display:block}
 #lists label{display:flex;gap:10px;margin:8px 0}
 #qr{display:block;width:min(260px,100%);margin:16px auto;border-radius:14px;image-rendering:pixelated}
 #address{font-size:18px;color:var(--accent);overflow-wrap:anywhere}
@@ -360,7 +363,8 @@ html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
 <div id="pager"><button id="pageBack">‹ Previous</button><small id="count" role="status"></small><button id="pageNext">Next batch ›</button></div>
 <details>
 <summary>Add songs, videos and playlists</summary>
-<div class="row"><button id="newVideo">Add YouTube video</button><button id="newList">New playlist</button></div>
+<div class="row"><button id="scan">Scan a song folder</button><button id="newVideo">Add YouTube video</button><button id="newList">New playlist</button></div>
+<input type="file" id="folder" webkitdirectory hidden>
 <label for="files">Your own songs · choose audio and lyrics (LRC or TXT) together. MIDI karaoke files (MID or KAR) already contain their lyrics. Matching names are paired, such as "Artist - Title.mp3" and "Artist - Title.lrc".</label>
 <input type="file" id="files" multiple accept=".mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.mid,.midi,.kar,.lrc,.txt">
 </details>
@@ -381,6 +385,13 @@ html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
 <p id="credit" hidden><a id="creditLink" target="_blank" rel="noopener">Open on YouTube</a></p>
 <p id="eMsg" role="alert"></p>
 <div class="row"><button class="primary" id="eSave">Save</button><button id="eCancel">Cancel</button><button id="eDelete">Delete song</button></div>
+</dialog>
+<dialog id="scanBox" aria-labelledby="scanHead">
+<h2 id="scanHead">Add songs</h2>
+<p id="scanText"></p>
+<p id="scanHelp">Songs with the same title and artist may be another version. Tick the ones you want to add anyway.</p>
+<div id="scanList" tabindex="0" role="group" aria-label="Duplicates"></div>
+<div class="row"><button class="primary" id="scanAdd"></button><button id="scanCancel">Cancel</button></div>
 </dialog>
 <dialog id="videoBox" aria-labelledby="videoHead">
 <h2 id="videoHead">Add YouTube video</h2>
@@ -1488,29 +1499,114 @@ async function readLyrics(file){
   if(!parseLyrics(raw).lines.length)throw Error('lyrics need timestamps like [00:03.50]Hello')
   return raw
 }
-async function importFiles(files){
+// Sorts new files into songs that are new and songs that are here already, or twice among the files.
+// same: the contents are equal. Otherwise only the title and artist are, and the user decides.
+const sizeAndName=(name,size)=>size+'/'+name
+async function findDoubles(tracks){
+  const byName=new Map, byKey=new Map, bySize=new Map, fresh=[], doubles=[]
+  let checked=0
+  const known=item=>{
+    const {title,artist,size}=item, key=songKey(title,artist)
+    if(key&&!byKey.has(key))byKey.set(key,item)
+    if(size!==undefined)bySize.set(size,[...bySize.get(size)||[],item])
+  }
+  for(const s of songs)if(!s.video){
+    const item={title:s.title,artist:s.artist,size:s.fileSize,song:s}
+    known(item)
+    if(s.fileSize!==undefined)byName.set(sizeAndName(s.fileName,s.fileSize),item)
+  }
+  // Only files of equal length are read and compared, each of them once.
+  const print=item=>item.print??=(async()=>{
+    const file=item.file||await readFile(item.song.id)
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].join()
+  })().catch(()=>null)
+  for(const file of tracks){
+    const {title,artist}=songbookName(file.name)||splitName(file.name), item={title,artist,size:file.size,file}
+    let like=byName.get(sizeAndName(file.name,file.size)), same=!!like
+    if(!like){
+      like=byKey.get(songKey(title,artist)) // tells enough without reading the file, unless the sizes are equal too
+      const others=like?[like].filter(o=>o.size===file.size):bySize.get(file.size)||[]
+      if(globalThis.crypto?.subtle)for(const other of others){
+        const mine=await print(item)
+        if(mine&&mine===await print(other)){like=other;same=true;break}
+      }
+    }
+    if(++checked%1000===0){
+      message('Checking songs: '+checked.toLocaleString()+' of '+tracks.length.toLocaleString()+'…')
+      await new Promise(done=>setTimeout(done))
+    }
+    if(like)doubles.push({...item,like,same})
+    else fresh.push(file)
+    if(!same)known(item)
+  }
+  return {fresh,doubles}
+}
+// Shows what was found and waits for the answer: the doubles to add after all, or null for nothing at all.
+const MOST_ROWS=200
+function askAdd(fresh,doubles){
+  const count=(n,what)=>n.toLocaleString()+' '+what+(n===1?'':'s'), name=s=>s.title+(s.artist?' • '+s.artist:'')
+  const rows=[...doubles].sort((a,b)=>a.same-b.same), ticked=new Set
+  const button=()=>{const n=fresh.length+ticked.size;el('scanAdd').textContent=n?'Add '+count(n,'song'):'Nothing to add';el('scanAdd').disabled=!n}
+  el('scanText').textContent='Found '+count(fresh.length,'new song')+' and '+count(doubles.length,'duplicate')+'.'
+  el('scanHelp').hidden=!rows.some(d=>!d.same)
+  el('scanList').hidden=!rows.length
+  el('scanList').replaceChildren(...rows.slice(0,MOST_ROWS).map(d=>{
+    const where=d.like.song?'number '+d.like.song.number+', '+name(d.like.song):'another chosen file, '+d.like.file.name
+    const about=make('span',{},name(d),make('small',{textContent:(d.same?'Exactly the same as ':'Same title and artist as ')+where}))
+    if(d.same)return make('div',{},about)
+    return make('label',{},make('input',{type:'checkbox',onchange:e=>{e.target.checked?ticked.add(d.file):ticked.delete(d.file);button()}}),about)
+  }),...rows.length>MOST_ROWS?[make('p',{textContent:'And '+count(rows.length-MOST_ROWS,'more duplicate')+', which will be skipped.'})]:[])
+  button()
+  return new Promise(done=>{
+    let answer=null
+    el('scanAdd').onclick=()=>{answer=[...ticked];el('scanBox').close()}
+    el('scanCancel').onclick=()=>el('scanBox').close()
+    el('scanBox').onclose=()=>done(answer)
+    el('scanBox').showModal()
+  })
+}
+async function importFiles(files,folder){
   const isText=f=>/\.(lrc|txt)$/i.test(f.name), texts=files.filter(isText)
   const tracks=files.filter(f=>!isText(f)&&(/^audio\//.test(f.type)||/\.(mp3|wav|m4a|ogg|opus|flac|aac|mid|midi|kar)$/i.test(f.name)))
-  if(!tracks.length)return message('Choose at least one audio file.')
-  const problems=[], used=new Set()
-  let added=0
-  for(const file of tracks){
-    const name=f=>plain(baseName(f.name))
-    const text=texts.find(t=>name(t)===name(file))||(tracks.length===1&&texts.length===1?texts[0]:null)
+  if(!tracks.length)return message(folder?'There are no songs in that folder.':'Choose at least one audio file.')
+  message('Checking '+tracks.length.toLocaleString()+(tracks.length===1?' song…':' songs…'))
+  await new Promise(done=>setTimeout(done)) // show that first
+  const {fresh,doubles}=await findDoubles(tracks), problems=[], used=new Set()
+  let adding=fresh
+  if(folder||doubles.some(d=>!d.same)){
+    const extra=await askAdd(fresh,doubles)
+    if(!extra)return message('Nothing was added.')
+    adding=[...fresh,...extra]
+  }
+  const skipped=doubles.filter(d=>!adding.includes(d.file))
+  if(skipped.length>3)problems.push(skipped.length.toLocaleString()+' duplicates')
+  else for(const d of skipped)problems.push(d.file.name+': already '+(d.like.song?'in library':'among the others'))
+  // Lyrics belong to the song with the same name, first of all in the same folder.
+  const name=f=>plain(baseName(f.name)), folderOf=f=>(f.webkitRelativePath||'').replace(/[^/]*$/,''), lyricsOf=new Map
+  for(const t of texts){
+    if(!lyricsOf.has(name(t)))lyricsOf.set(name(t),t)
+    lyricsOf.set(folderOf(t)+'/'+name(t),t)
+  }
+  let added=0, number=nextNumber(songs)
+  for(const file of adding){
+    const text=lyricsOf.get(folderOf(file)+'/'+name(file))||lyricsOf.get(name(file))||(!folder&&tracks.length===1&&texts.length===1?texts[0]:null)
     if(text)used.add(text)
-    if(songs.some(s=>s.fileName===file.name&&s.fileSize===file.size)){problems.push(file.name+': already in library');continue}
     try{
       const {title,artist}=songbookName(file.name)||splitName(file.name)
-      const song={number:nextNumber(songs),title,artist,lyrics:text?await readLyrics(text):'',
+      const song={number,title,artist,lyrics:text?await readLyrics(text):'',
         favorite:false,fileName:file.name,fileSize:file.size}
       await saveNewSong(song,file)
       songs.push(song)
-      added++
-    }catch(e){problems.push(file.name+': '+(e.name==='QuotaExceededError'?'not enough space':e.message||'could not be saved'))}
+      added++;number++
+      if(added%25===0)message('Adding songs: '+added.toLocaleString()+' of '+adding.length.toLocaleString()+'…')
+    }catch(e){
+      if(e.name==='QuotaExceededError'){problems.unshift('not enough space for '+(adding.length-added).toLocaleString()+' of the songs');break}
+      problems.push(file.name+': '+(e.message||'could not be saved'))
+    }
   }
-  for(const t of texts)if(!used.has(t))problems.push(t.name+': no matching audio')
+  if(!folder)for(const t of texts)if(!used.has(t)&&!tracks.some(f=>name(f)===name(t)))problems.push(t.name+': no matching audio')
   refresh()
-  message('Added '+added+(added===1?' song. ':' songs. ')+(problems.length?'Skipped: '+problems.slice(0,3).join('; ')+(problems.length>3?' and '+(problems.length-3)+' more':'')+'.':''))
+  message('Added '+added.toLocaleString()+(added===1?' song. ':' songs. ')+(problems.length?'Skipped: '+problems.slice(0,3).join('; ')+(problems.length>3?' and '+(problems.length-3)+' more':'')+'.':''))
 }
 // A file button stays usable while earlier files are still being added: the new ones wait for their turn.
 // Its accept list names endings, not kinds such as image/*, because Windows can be slow to look up all endings of a kind.
@@ -1524,7 +1620,9 @@ function whenChosen(input,add){
   }
   return files=>last=last.then(()=>add(files)).catch(()=>{})
 }
-const addSongFiles=whenChosen(el('files'),importFiles)
+const addSongFiles=whenChosen(el('files'),files=>importFiles(files))
+whenChosen(el('folder'),files=>importFiles(files,true))
+el('scan').onclick=()=>el('folder').click()
 
 // Files dropped on the window are added too. Without this, the browser would open them and leave Kantahanan.
 {
@@ -2295,6 +2393,7 @@ async function start(){
   try{
     const info=await api('info')
     host=info.app
+    el('scan').hidden=host==='android' // Android apps can choose files, but not whole folders
     if(host==='android')midiHelper().postMessage({warm:true}) // reads the instruments now, so that the first song starts sooner
     if(info.tv)document.head.append(make('script',{src:'tv.js'}))
   }catch{}

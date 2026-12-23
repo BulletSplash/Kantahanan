@@ -37,6 +37,7 @@ Kantahanan joins two Filipino words: <i>kanta</i> (song) and <i>tahanan</i> (hom
 
 ### Songs
 - Plays MIDI and KAR files, audio files (MP3, WAV, M4A, OGG, FLAC and others) with LRC or UltraStar lyrics, and YouTube links.
+- Scans a whole folder of songs on a PC and finds duplicates before adding them.
 - Finds songs by title, artist or number, and suggests them while you type.
 - Keeps favorites and playlists, and sorts songs by genre.
 - Has a queue that you can rearrange, with the name of the person who chose each song.
@@ -78,7 +79,7 @@ Android 7 or newer is needed. On Windows, Kantahanan opens in its own window wit
 This repository holds the source code. **No karaoke songs are included**, so add your own.
 
 1. Download the code: press **Code**, then **Download ZIP**, and extract it.
-2. Put your MIDI karaoke files in the `songs` folder, named like `000001 - Title - Artist.mid`. The portable and Android versions need at least one; the Windows setup also builds without any.
+2. Put your MIDI karaoke files in the `songs` folder, named like `000001 - Title - Artist.mid`. The portable version needs at least one. To build without songs, see step 6.
 3. Open PowerShell in the extracted folder. Make the printable song list ([Node.js](https://nodejs.org) is needed for this), then build the Windows app:
    ```powershell
    node make-songbook.cjs
@@ -88,6 +89,12 @@ This repository holds the source code. **No karaoke songs are included**, so add
 5. For Android, install Android Studio and open it once, then run this after step 3:
    ```powershell
    powershell -ExecutionPolicy Bypass -File android\build.ps1
+   ```
+
+6. To build without songs, use these instead of steps 3 and 5:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File windows\build.ps1 -Small -Out "$pwd\dist\Without-songs"
+   powershell -ExecutionPolicy Bypass -File android\build.ps1 -Small -Out "$pwd\dist\Without-songs"
    ```
 
 You can also add songs in the app at any time: under **Library**, open **Add songs, videos and playlists**.

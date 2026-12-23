@@ -26,7 +26,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kantahanan Karaoke")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.13.1.0")]
+[assembly: AssemblyVersion("3.14.0.0")]
 
 static class Program
 {

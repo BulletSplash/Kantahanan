@@ -311,6 +311,11 @@ function typedSearch(){
 // Suggestions for the search box, from the songs that match so far: artists first, then titles.
 // Each one has a name, a detail and the text to search for.
 const wordsOnly=s=>plain(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^the (?=.)/,'')
+// Equal for songs that are probably the same: "Artist - Title" and "Title - Artist" count as one, and so do "(1)", "- Copy" and "(Karaoke Version)".
+function songKey(title,artist){
+  const tidy=s=>wordsOnly(s.replace(/['’]/g,'').replace(/\s*(- copy\b.*|\(\d+\))\s*$/i,'').replace(/[([][^)\]]*\b(karaoke|videoke|instrumental|minus one)\b[^)\]]*[)\]]/gi,''))
+  return [tidy(title),tidy(artist||'')].filter(Boolean).sort().join('/')
+}
 const suggestText=perSong(['title','artist'],s=>({title:wordsOnly(s.title),artist:wordsOnly(s.artist)}))
 function suggestions(found,text,most=6){
   const wanted=wordsOnly(text), words=wanted.split(' ')

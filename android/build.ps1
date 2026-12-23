@@ -16,7 +16,7 @@ function Get-Newest($folder) { Get-ChildItem $folder -Directory | Sort-Object { 
 $tools = Get-Newest "$sdk\build-tools"
 $android = Join-Path (Get-Newest "$sdk\platforms") 'android.jar'
 $book = Join-Path $root 'build\Kanta-Songbook.zip'
-if (!(Test-Path $book)) { throw 'The songs are not packed yet. Run windows\build.ps1 first.' }
+if (!$Small -and !(Test-Path $book)) { throw 'The songs are not packed yet. Run windows\build.ps1 first.' }
 function Test-Step($name) { if ($LASTEXITCODE) { throw "$name failed." } }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "kanta-android-$PID"
@@ -58,12 +58,14 @@ try {
     }
     # Add the program and the songbook, then line the files up and sign. The songbook is already packed, so it is stored as it is.
     $apk = "$work\base.apk"
-    $null = New-Item -ItemType Directory "$work\book\assets"
-    try { $null = New-Item -ItemType HardLink -Path "$work\book\assets\Kanta-Songbook.zip" -Target $book } catch { Copy-Item $book "$work\book\assets" }
     Push-Location $work
     try { $null = & "$tools\aapt.exe" add $apk classes.dex; Test-Step 'aapt' } finally { Pop-Location }
-    Push-Location "$work\book"
-    try { if (!$Small) { $null = & "$tools\aapt.exe" add -0 zip $apk assets/Kanta-Songbook.zip; Test-Step 'aapt' } } finally { Pop-Location }
+    if (!$Small) {
+        $null = New-Item -ItemType Directory "$work\book\assets"
+        try { $null = New-Item -ItemType HardLink -Path "$work\book\assets\Kanta-Songbook.zip" -Target $book } catch { Copy-Item $book "$work\book\assets" }
+        Push-Location "$work\book"
+        try { $null = & "$tools\aapt.exe" add -0 zip $apk assets/Kanta-Songbook.zip; Test-Step 'aapt' } finally { Pop-Location }
+    }
     & "$tools\zipalign.exe" -f 4 $apk "$apk.aligned"; Test-Step 'zipalign'
     & "$java\java.exe" --enable-native-access=ALL-UNNAMED -jar "$tools\lib\apksigner.jar" sign --ks "$sign\kanta.jks" --ks-pass "file:$sign\password.txt" --v1-signing-enabled false --v4-signing-enabled false --out "$dist\Kantahanan-Android.apk" "$apk.aligned"; Test-Step 'apksigner'
 } finally { Remove-Item $work -Recurse -Force }

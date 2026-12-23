@@ -97,6 +97,8 @@ Duplicate these rows for each device. Record exact operating system and browser 
 | T67 | Set Chrome as the default browser in Windows and open Kantahanan; then set Edge again | It opens in Chrome with the same songs, playlists, scores and settings; back in Edge everything is still there | | Pending | |
 | T68 | Sing a song to the end with an empty queue; while the score shows, add a song and press Play | The added song starts; the finished song does not start again. With Repeat on it does start again | | Pending | |
 | T69 | Use a real phone as microphone: sing softly, then loudly; lock and unlock the PC and sing again; raise Voice volume above 100% | The bar on the phone and on the PC moves; the voice is heard; a phone that gives no sound says so after about 10 seconds | | Pending | |
+| T70 | On a PC press Scan a song folder and choose a folder with new songs, a copy with another name, and a song that is in the library | New songs are counted; exact copies are skipped; songs with the same title and artist are listed and added only when ticked | | Pending | |
+| T71 | Install the setup without songs on a PC that never had Kantahanan | It opens with an empty library, no songbook in the Start menu; Play gives the sample; adding songs works | | Pending | |
 
 ## Development and AI log
 | Date | Tool and prompt | Suggested change | My decision and reason | Verification |
@@ -155,6 +157,7 @@ Duplicate these rows for each device. Record exact operating system and browser 
 | 2026-12-23 | Claude Code: Play after the score starts the queue (3.13.1) | Reported by the user. The queue was only started before the very first song, so after a finished song Play began that song again | | Logic tests; tried with MIDI songs in a test copy; T68 pending |
 | 2026-12-23 | Claude Code: phone microphone without sound (3.13.1) | Reported by the user; the cause on their phone is not known. The phone page now starts its sound during the tap, tries other microphone settings when it gets only silence and says so when nothing helps; the app wakes its sound after sleep; Voice volume goes to 300% (100% at first) and the bars show soft voices | | Tried with a simulated phone: normal, silent and dead microphone, sound asleep, second start, taking over from the PC microphone; T69 pending |
 | 2026-12-23 | Claude Code: README with screenshots and a feature list | Asked by the user. The long guide moved to docs/GUIDE.md | | Links checked; the build steps were tried in a fresh copy of the repository without songs and with one song |
+| 2026-12-23 | Claude Code: scan a song folder, find duplicates, and builds without songs (3.14.0) | Asked by the user. Exact copies are found by their contents, others by title and artist; -Small leaves out the songs and the songbook PDF for a public release | | Logic tests; tried in Chrome with small folders, 2,999 and 47,997 songs; the setup without songs installed, used and removed as a renamed copy; T70 and T71 pending |
 
 ## Evaluation
 Summarize actual passes, failures and untested cases. Explain one bug, its cause and retest. State whether the objective was met. Identify what you built or modified and credit the starter and any AI assistance actually used.

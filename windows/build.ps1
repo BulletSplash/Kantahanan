@@ -3,8 +3,10 @@
 # Run from the Kanta folder:  powershell -ExecutionPolicy Bypass -File windows\build.ps1
 # It also makes dist\Kantahanan-Portable, a folder that works without installing, for example on a USB drive.
 # Add -Out to put everything in another folder.
-param([string]$Out)
+# Add -Small to leave the songs out, for example for a release that everyone may download.
+param([string]$Out, [switch]$Small)
 $ErrorActionPreference = 'Stop'
+if ($Small -and !$Out) { throw 'Use -Out with -Small, so that the version with songs is kept.' }
 $root = Split-Path $PSScriptRoot
 $final = if ($Out) { $Out } else { Join-Path $root 'dist' }
 $parts = if ($Out) { $Out } else { Join-Path $root 'build' }
@@ -63,13 +65,18 @@ function New-Pack($zipPath, $items, $level) {
 $zip = Join-Path $parts 'songs.zip'
 $songs = Join-Path $root 'songs'
 $list = Join-Path $root 'songbook\Kantahanan-Songbook.pdf'
-if (!(Test-Path $list)) { throw 'The songbook PDF is missing. Run: node make-songbook.cjs' }
 $inside = @(Get-Item (Join-Path $songs 'languages.json')) + @(Get-ChildItem (Join-Path $root 'sounds') -File)
 New-Pack $zip @($inside | ForEach-Object { @{ Path = $_.FullName; Name = $_.FullName.Substring($root.Length + 1).Replace('\', '/') } }) 'NoCompression'
 $midi = @([IO.DirectoryInfo]::new($songs).EnumerateFiles('*.mid')) + @([IO.DirectoryInfo]::new($songs).EnumerateFiles('*.kar'))
-if ($midi.Count) { $common += '/define:SONGBOOK' }
+if ($Small) { $midi = @() }
+$pdf = @()
+if ($midi.Count) {
+    if (!(Test-Path $list)) { throw 'The songbook PDF is missing. Run: node make-songbook.cjs' }
+    $common += '/define:SONGBOOK'
+    $pdf = "/resource:$list,songbook.pdf"
+}
 if ($midi | Where-Object { $_.CreationTimeUtc -gt (Get-Item $list).LastWriteTimeUtc } | Select-Object -First 1) { Write-Warning 'Songs were added after the songbook PDF was made. Run: node make-songbook.cjs' }
-& $csc $common "/out:$parts\Setup.exe" "/resource:$parts\Kanta.exe,Kanta.exe" "/resource:$parts\Uninstall.exe,Uninstall.exe" "/resource:$zip,songs.zip" "/resource:$list,songbook.pdf" "$PSScriptRoot\Setup.cs"
+& $csc $common "/out:$parts\Setup.exe" "/resource:$parts\Kanta.exe,Kanta.exe" "/resource:$parts\Uninstall.exe,Uninstall.exe" "/resource:$zip,songs.zip" $pdf "$PSScriptRoot\Setup.cs"
 if ($LASTEXITCODE) { throw 'Kantahanan-Setup.exe did not build.' }
 # MIDI songs in the songs folder become the songbook. Packing takes a few minutes, so skip it when nothing changed.
 $book = Join-Path $parts 'Kanta-Songbook.zip'

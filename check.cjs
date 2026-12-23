@@ -227,6 +227,11 @@ async function run(){
 
  // MIDI songs
  assert.deepEqual({...context.songbookName('000007 - Listen - To Me - Buddy Holly.mid')},{digits:'000007',number:100007,title:'Listen - To Me',artist:'Buddy Holly'})
+ {
+  const key=context.songKey
+  assert.equal(key('Hey Jude','The Beatles'),key('beatles','Hey Jude (Karaoke Version)'));assert.equal(key("Don't Stop",'Queen'),key('Dont stop (1)','QUEEN'));assert.equal(key('My Way - Copy',''),key('My way',''))
+  assert.notEqual(key('Hey Jude','The Beatles'),key('Hey Jude',''));assert.notEqual(key('Angel','Sarah'),key('Angel','Shaggy'));assert.equal(key('',''),'')
+ }
  assert.equal(context.songbookName('000312 - Kahit Di Sabihin - .mid').artist,'');assert.equal(context.songbookName('song.mid'),null)
  assert.equal(context.nextNumber([{id:1,number:1004},{id:-7,number:100007}]),1005)
  const num=n=>n<128?[n]:[128|n>>7,n&127], track=rows=>{const d=rows.flatMap(([wait,...x])=>[...num(wait),...x]).concat(0,255,47,0);return [77,84,114,107,0,0,d.length>>8,d.length&255,...d]}

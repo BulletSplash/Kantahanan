@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Kantahanan Karaoke Setup")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.13.1.0")]
+[assembly: AssemblyVersion("3.14.0.0")]
 
 static class Setup
 {
@@ -120,21 +120,23 @@ static class Setup
         // The uninstaller is a small copy of this program without the songs.
         using (Stream from = Assembly.GetExecutingAssembly().GetManifestResourceStream("Uninstall.exe"))
         using (Stream to = File.Create(Remover)) from.CopyTo(to);
+#if SONGBOOK
         try
         {
             using (Stream from = Assembly.GetExecutingAssembly().GetManifestResourceStream("songbook.pdf"))
             using (Stream to = File.Create(List)) from.CopyTo(to);
         }
         catch (IOException) { } // someone is reading the old one: keep it
+        Link(ListLink, List, "All Kantahanan songs with their numbers");
+#endif
         Link(MenuLink, App, "Kantahanan Karaoke");
         Link(DeskLink, App, "Kantahanan Karaoke");
-        Link(ListLink, List, "All Kantahanan songs with their numbers");
         foreach (string old in OldLinks) File.Delete(old);
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // Windows remembers icons, so ask it to read them again
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key))
         {
             k.SetValue("DisplayName", "Kantahanan Karaoke");
-            k.SetValue("DisplayVersion", "3.13.1");
+            k.SetValue("DisplayVersion", "3.14.0");
             k.SetValue("Publisher", "Lawrence Blasco and Mesias Buenafe");
             k.SetValue("DisplayIcon", App);
             k.SetValue("InstallLocation", Folder);
