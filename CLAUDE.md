@@ -30,7 +30,7 @@ placeBefore, ticketAfter, ticketBeside and sortable in app/core.js change the or
 suggestions and suggestBox in app/core.js serve both index.html and remote.html; the style of #suggest is in both pages.
 Songbook songs have ids below zero and stay in memory unless changed.
 The songs folder holds about 48,000 files. Do not list it with ls or find in Git Bash; use .NET EnumerateFiles or node.
-songbook/Kantahanan-Songbook.pdf is made by make-songbook.cjs. Run it after changing the MIDI files, before windows/build.ps1, which puts it in the installer and the portable folder.
+songbook/Kantahanan-Songbook.pdf is made by make-songbook.cjs. Run it after changing the MIDI files, before windows/build.ps1, which puts it in the installer and the portable folder. It is not in Git, because it lists the private songs of the user.
 app/genres.js lists artists by genre; genresOf in app/core.js combines it with title words and songs/languages.json (made by make-languages.cjs).
 Update the cache version in app/sw.js whenever changing app files. Add new app assets to addAll.
 Run node check.cjs if Node is installed. This simulates DOM and audio, so report physical tests separately.

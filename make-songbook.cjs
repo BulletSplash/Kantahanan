@@ -121,5 +121,6 @@ objects.forEach((o,i)=>{
 const table=at
 write(`xref\n0 ${objects.length+1}\n0000000000 65535 f \n${places.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objects.length+1}/Root ${CATALOG} 0 R/Info ${info} 0 R>>\nstartxref\n${table}\n%%EOF\n`)
 fs.mkdirSync(__dirname+'/songbook',{recursive:true})
+fs.mkdirSync(__dirname+'/songbook',{recursive:true})
 fs.writeFileSync(__dirname+'/songbook/Kantahanan-Songbook.pdf',Buffer.concat(file))
 console.log(songs.length+' songs on '+pages.length+' pages, '+(at/1e6).toFixed(1)+' MB')
