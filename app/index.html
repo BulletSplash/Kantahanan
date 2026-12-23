@@ -179,6 +179,10 @@ input::file-selector-button{background:var(--button);border:0;border-radius:9px;
 #number{flex:1;min-width:0}
 #numberForm button{white-space:nowrap}
 .made{margin:16px 0 0}
+.kofi{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:12px;background:var(--button);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.kofi:hover{filter:brightness(1.15)}
+.kofi img{height:22px}
+.tv .kofi{display:none} /* most TVs have no browser to open it */
 footer{margin-top:18px;justify-content:space-between;flex-wrap:wrap}
 #msg{color:var(--accent)}
 #micRow{border-top:1px solid var(--line);padding-top:16px}
@@ -361,7 +365,7 @@ html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
 <input type="file" id="files" multiple accept=".mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.mid,.midi,.kar,.lrc,.txt">
 </details>
 </section>
-<footer><span>Your songs and voice stay on this device. YouTube videos play from YouTube.</span><span>Made by <b>Lawrence Blasco and Mesias Buenafe</b></span><span class="row"><button id="keys" data-icon="keys" data-key="?">Keyboard shortcuts</button></span></footer>
+<footer><span>Your songs and voice stay on this device. YouTube videos play from YouTube.</span><span>Made by <b>Lawrence Blasco and Mesias Buenafe</b></span><span class="row"><a class="kofi" href="https://ko-fi.com/lawrenceblasco" target="_blank" rel="noopener"><img src="kofi.png" alt="">Support me on Ko-fi</a><button id="keys" data-icon="keys" data-key="?">Keyboard shortcuts</button></span></footer>
 <div id="hint" role="tooltip" hidden></div>
 <div id="added" aria-hidden="true" hidden><span><b id="addedSong"></b><small id="addedMore"></small></span></div>
 <audio id="audio" preload="metadata"></audio>
@@ -437,6 +441,7 @@ html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
 <label for="strictness">Scoring difficulty</label><select id="strictness"></select>
 <div class="row"><button class="primary" id="lookClose">Done</button><button id="lookReset">Reset everything</button></div>
 <p class="made"><small>Kantahanan was made by <b>Lawrence Blasco and Mesias Buenafe</b>.</small></p>
+<p><a class="kofi" href="https://ko-fi.com/lawrenceblasco" target="_blank" rel="noopener"><img src="kofi.png" alt="">Support me on Ko-fi</a></p>
 </dialog>
 <dialog id="keysBox" aria-labelledby="keysHead">
 <h2 id="keysHead">Keyboard shortcuts</h2>
@@ -641,6 +646,8 @@ const tube={
 
 // ---------- Playing ----------
 let scoreShown=false, nextTimer, drawing=false
+let songOver='' // after the end of a song: 'soon' when the next one starts by itself, else 'stopped'
+function leaveEnd(){scoreShown=false;songOver=''}
 let media=audio // what is playing now: the audio element or the YouTube player
 // ---------- The moving lyrics ----------
 // Every line, and every long break (three dots), is one item of the list.
@@ -668,7 +675,7 @@ function buildRoll(of,list){
     const node=make('div',{className:'lyric'+(item.note?' note':'')},...nodes)
     if(item.line){
       node.dataset.at=item.at
-      node.onclick=()=>{scoreShown=false;media.currentTime=Math.max(0,item.at+delay/1000+.01);render()}
+      node.onclick=()=>{leaveEnd();media.currentTime=Math.max(0,item.at+delay/1000+.01);render()}
     }
     return {...item,parts,node}
   })
@@ -792,7 +799,7 @@ function load(track){
   media.pause()
   media=track.song?.video?tube:audio
   clearTimeout(nextTimer)
-  scoreShown=false
+  leaveEnd()
   const before=current
   current=track
   if(blobURL)URL.revokeObjectURL(blobURL)
@@ -890,7 +897,7 @@ function setRepeat(on){
   message(on?'This song repeats until you turn Repeat off or press Next.':'Repeat is off.')
 }
 function restart(){
-  scoreShown=false;clearTimeout(nextTimer)
+  leaveEnd();clearTimeout(nextTimer)
   media.currentTime=0
   resetScore()
   render()
@@ -900,6 +907,7 @@ audio.ontimeupdate=render
 async function songEnded(){
   const result=ears()&&scorer?.result(), next=whatNext()
   misses=0
+  songOver=next?'soon':'stopped'
   if(result){
     scoreShown=true
     lineText='Score '+result.total
@@ -909,7 +917,7 @@ async function songEnded(){
     message(scorer.byNote?'Scored against the song\'s melody: timing and tuning make the score.':'Practice score. This song has no melody notes to compare with.')
     if(next)nextTimer=setTimeout(()=>whatNext()?.(),7000)
   }else if(next)next()
-  else message('Song finished. Press Play to repeat.')
+  else message('Song finished. Press Play to repeat it, or add another song.')
   shareState()
 }
 function songFailed(why){
@@ -922,7 +930,7 @@ function playingChanged(){
   if(!media.paused){
     clearTimeout(nextTimer)
     if(scoreShown||media.currentTime<.1)resetScore()
-    scoreShown=false
+    leaveEnd()
     if(!drawing)animate()
     globalThis.showStage?.()
   }
@@ -1102,7 +1110,7 @@ async function updateVoice(){
   voiceBusy=false
   const own=direct?0:el('monitor').value/100
   tellVoice(voiceNode,own)
-  for(const [phone,mic] of phoneMics)tellVoice(mic.node,(phoneLevels.get(phone)??70)/100)
+  for(const [phone,mic] of phoneMics)tellVoice(mic.node,(phoneLevels.get(phone)??100)/100)
   showVoiceNote()
 }
 function showVoiceNote(){
@@ -1195,6 +1203,7 @@ function startListening(){
 function listen(){
   const {from,late}=ears()||{}
   if(!from)return
+  if(sound.state!=='running')sound.resume().catch(()=>{}) // for example after the PC was asleep
   const wave=new Float32Array(from.fftSize)
   from.getFloatTimeDomainData(wave)
   el('level').value=meterLevel(wave)
@@ -1258,14 +1267,15 @@ function unqueue(id){
   if(i>=0)queue.splice(i,1)
   showQueue()
 }
-// True until the first song from the queue has been played.
-const waiting=()=>media.paused&&!current.song&&queue.length>0
+// True when Play starts the queue: before the first song, and after a song has ended (also while its score shows).
+const waiting=()=>media.paused&&queue.length>0&&(!current.song||!!songOver&&!repeat)
+const needsPlay=()=>waiting()&&songOver!=='soon'
 function enqueue(song,by){
   queue.push({ticket:++ticket,song,by})
   showQueue()
   if(queue.length===1)prepareNext()
-  message((nameOf(by)?nameOf(by)+' added ':'Added ')+song.title+'.'+(waiting()?' Press Play to start.':''))
-  showAdded(fullName(song),(nameOf(by)?'Queued by '+nameOf(by):'Queued')+' • '+(waiting()&&queue.length===1?'press Play to start':queue.length===1?'plays next':'number '+queue.length+' in the queue'))
+  message((nameOf(by)?nameOf(by)+' added ':'Added ')+song.title+'.'+(needsPlay()?' Press Play to start.':''))
+  showAdded(fullName(song),(nameOf(by)?'Queued by '+nameOf(by):'Queued')+' • '+(needsPlay()&&queue.length===1?'press Play to start':queue.length===1?'plays next':'number '+queue.length+' in the queue'))
 }
 function byNumber(){
   const text=el('number').value.trim()
@@ -1709,7 +1719,7 @@ function command(text){
   else if(action==='move')moveQueued(n,Number(phone)||0) // "move 7 5": put ticket 7 in front of ticket 5
   else if(action==='mic')phoneMicOn(value).catch(()=>{})
   else if(action==='micoff')phoneMicOff(value)
-  else if(action==='micvol'){phoneLevels.set(value,Math.max(0,Math.min(100,Number(phone)||0)));updateVoice()}
+  else if(action==='micvol'){phoneLevels.set(value,Math.max(0,Math.min(300,Number(phone)||0)));updateVoice()}
   else if(action==='name')setName(value,phone) // "name 123 Ana"
   else if(action==='add'){ // "add 5", or "add 5 123 Ana"
     const song=songs.find(s=>s.id===n)
@@ -1771,10 +1781,10 @@ function leaveApp(){
 }
 
 // ---------- Buttons ----------
-el('play').onclick=()=>media===tube&&current.song?.outside?globalThis.open(watchLink(current.song.video),'_blank','noopener'):waiting()?advance():media.paused?play():media.pause()
+el('play').onclick=()=>media===tube&&current.song?.outside?globalThis.open(watchLink(current.song.video),'_blank','noopener'):waiting()||songOver&&whatNext()===advance?advance():media.paused?play():media.pause()
 el('skip').onclick=advance
 el('restart').onclick=restart
-el('seek').oninput=e=>{scoreShown=false;media.currentTime=Number(e.target.value);render()}
+el('seek').oninput=e=>{leaveEnd();media.currentTime=Number(e.target.value);render()}
 el('early').onclick=()=>adjust('delay',-100)
 el('late').onclick=()=>adjust('delay',100)
 el('keyDown').onclick=()=>adjust('key',-1)
@@ -2205,7 +2215,7 @@ function tip(text){
   tipTimer=setTimeout(()=>{el('tip').textContent=''},1800)
 }
 function jump(seconds){
-  scoreShown=false
+  leaveEnd()
   media.currentTime=Math.max(0,Math.min(media.duration||0,media.currentTime+seconds))
   render()
   tip(clock(media.currentTime))

@@ -1,6 +1,6 @@
 // Kanta for Windows. Three jobs:
 //  1. Serve the app files (stored inside this .exe) to this PC only, on port 47821.
-//  2. Open them in an Edge or Chrome window that looks like a normal program.
+//  2. Open them in a window of the default browser that looks like a normal program (Edge or Chrome if that browser cannot do this).
 //  3. When the user turns on "Phone remote", listen on port 47822 for phones that know the code,
 //     and on port 47823 with encryption, which phones need to work as a microphone.
 // Built with the C# compiler included in Windows (C# 5). No packages.
@@ -26,7 +26,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kantahanan Karaoke")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.12.1.0")]
+[assembly: AssemblyVersion("3.13.1.0")]
 
 static class Program
 {
@@ -55,6 +55,8 @@ static class Program
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(int flags, int what, string about, string extra, StringBuilder answer, ref int length);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateHardLink(string made, string existing, IntPtr nothing);
     [DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr handle, int mask, int flags);
     // Without this, the browser window would share the port and keep it busy if Kanta stopped before the window closed.
     static void KeepPrivate(TcpListener l) { SetHandleInformation(l.Server.Handle, 1, 0); }
@@ -125,23 +127,100 @@ static class Program
     }
 #endif
 
-    static Process OpenWindow()
+    // ---------- The browser window ----------
+    // Browsers that can open a page as a program window, and the folder in Data where each keeps the library.
+    static readonly Dictionary<string, string> Browsers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+        { "msedge.exe", "Edge" }, { "chrome.exe", "Chrome" }, { "brave.exe", "Brave" }, { "vivaldi.exe", "Vivaldi" } };
+
+    // The program that Windows opens web links with.
+    static string DefaultBrowser()
     {
+        StringBuilder answer = new StringBuilder(1024);
+        int length = answer.Capacity;
+        return AssocQueryString(0x1000, 2, "https", "open", answer, ref length) == 0 ? answer.ToString() : ""; // 0x1000: a kind of link, 2: its program
+    }
+    static string FindBrowser(string folder)
+    {
+        string own = DefaultBrowser(), name = "";
+        try { name = Path.GetFileName(own); } catch (ArgumentException) { }
+        string found;
+        if (Browsers.TryGetValue(name, out found) && (folder == null || found == folder) && File.Exists(own)) return own;
         string x86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         string x64 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string[] places = {
-            x86 + @"\Microsoft\Edge\Application\msedge.exe", x64 + @"\Microsoft\Edge\Application\msedge.exe",
-            x64 + @"\Google\Chrome\Application\chrome.exe", x86 + @"\Google\Chrome\Application\chrome.exe",
-            local + @"\Google\Chrome\Application\chrome.exe" };
-        string exe = Array.Find(places, File.Exists);
+        List<string> places = new List<string>();
+        foreach (string inside in new[] { @"\Microsoft\Edge\Application\msedge.exe", @"\Google\Chrome\Application\chrome.exe",
+            @"\BraveSoftware\Brave-Browser\Application\brave.exe", @"\Vivaldi\Application\vivaldi.exe" })
+            foreach (string start in new[] { x86, x64, local }) places.Add(start + inside);
+        return places.Find(p => (folder == null || Browsers[Path.GetFileName(p)] == folder) && File.Exists(p));
+    }
+
+    // Each browser keeps its own library. When another browser is used than last time, the library moves along.
+    static string BrowserWithLibrary()
+    {
+        string exe = FindBrowser(null);
+        if (exe == null) return null;
+        string note = Path.Combine(Data, "browser.txt"), now = Browsers[Path.GetFileName(exe)], last = null;
+        try { last = File.ReadAllText(note).Trim(); } catch (IOException) { }
+        if (last == null || !Browsers.ContainsValue(last)) // before 3.13.0 it was Edge, or else Chrome
+            last = Directory.Exists(Path.Combine(Data, "Edge")) ? "Edge" : Directory.Exists(Path.Combine(Data, "Chrome")) ? "Chrome" : now;
+        try
+        {
+            if (last != now) CopyLibrary(Path.Combine(Data, last), Path.Combine(Data, now));
+            Directory.CreateDirectory(Data);
+            File.WriteAllText(note, now);
+        }
+        catch (Exception e)
+        {
+            if (!(e is IOException || e is UnauthorizedAccessException)) throw;
+            // Not possible now, for example because the drive is full. Better the old browser than an empty library.
+            if (last != now) exe = FindBrowser(last) ?? exe;
+        }
+        return exe;
+    }
+    // Copies songs, playlists, scores and settings. The old browser's copy stays, and what the new one had before is kept in "Before".
+    static void CopyLibrary(string from, string to)
+    {
+        string moving = Path.Combine(to, "Moving"), before = Path.Combine(to, "Before");
+        string[] parts = { "IndexedDB", "Local Storage" };
+        if (!Directory.Exists(Path.Combine(from, "Default", "IndexedDB"))) return;
+        if (Directory.Exists(moving)) Directory.Delete(moving, true);
+        foreach (string part in parts)
+            if (Directory.Exists(Path.Combine(from, "Default", part))) CopyFolder(Path.Combine(from, "Default", part), Path.Combine(moving, part), false);
+        if (Directory.Exists(before)) Directory.Delete(before, true);
+        Directory.CreateDirectory(before);
+        Directory.CreateDirectory(Path.Combine(to, "Default"));
+        foreach (string part in parts)
+        {
+            string place = Path.Combine(to, "Default", part);
+            if (Directory.Exists(place)) Directory.Move(place, Path.Combine(before, part));
+            if (Directory.Exists(Path.Combine(moving, part))) Directory.Move(Path.Combine(moving, part), place);
+        }
+        Directory.Delete(moving, true);
+    }
+    // Browsers never change a saved song file, so both can share it: that takes no time and no space.
+    static void CopyFolder(string from, string to, bool share)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.GetFiles(from))
+        {
+            string name = Path.GetFileName(file), made = Path.Combine(to, name);
+            if (name != "LOCK" && !(share && CreateHardLink(made, file, IntPtr.Zero))) File.Copy(file, made);
+        }
+        foreach (string folder in Directory.GetDirectories(from))
+            CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)), share || folder.EndsWith(".indexeddb.blob"));
+    }
+
+    static Process OpenWindow()
+    {
+        string exe = BrowserWithLibrary();
         if (exe == null)
         {
             MessageBox.Show("Kantahanan needs Microsoft Edge or Google Chrome. Install one, then try again.", "Kantahanan");
             return null;
         }
         // A separate profile keeps the song library apart from the user's normal browsing.
-        string profile = Path.Combine(Data, exe.Contains("Edge") ? "Edge" : "Chrome");
+        string profile = Path.Combine(Data, Browsers[Path.GetFileName(exe)]);
 #if PORTABLE
         const string extra = " --disk-cache-size=50000000 --disable-component-update"; // write less, for USB drives
 #else

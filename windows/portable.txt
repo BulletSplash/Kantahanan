@@ -13,7 +13,7 @@ GOOD TO KNOW
   Kantahanan-Data. Do not delete it. It appears after the first start.
 - Close the installed Kantahanan first if this PC has it. Only one can be
   open at a time, and each has its own playlists and scores.
-- It needs Microsoft Edge or Google Chrome. Windows 10 and 11 have Edge.
+- It uses the default browser of the PC (Edge, Chrome, Brave or Vivaldi), or else Edge. Windows 10 and 11 have Edge.
 - The songs work without internet. Only YouTube videos need it.
 - To use a phone as remote, Windows may ask to allow Kantahanan on the
   network. Choose Allow.

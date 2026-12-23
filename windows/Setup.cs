@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Kantahanan Karaoke Setup")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.12.1.0")]
+[assembly: AssemblyVersion("3.13.1.0")]
 
 static class Setup
 {
@@ -134,7 +134,7 @@ static class Setup
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key))
         {
             k.SetValue("DisplayName", "Kantahanan Karaoke");
-            k.SetValue("DisplayVersion", "3.12.1");
+            k.SetValue("DisplayVersion", "3.13.1");
             k.SetValue("Publisher", "Lawrence Blasco and Mesias Buenafe");
             k.SetValue("DisplayIcon", App);
             k.SetValue("InstallLocation", Folder);

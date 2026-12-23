@@ -85,7 +85,7 @@ main{padding-bottom:80px}
 <a id="micLink" class="primary">Continue</a></div>
 <button id="micStart" class="primary">Use this phone as a microphone</button>
 <div id="micOn" hidden><progress id="micLevel" max="1" value="0" aria-label="Microphone level"></progress>
-<label class="row"><span style="flex:none">Voice volume</span><input id="micVolume" type="range" min="0" max="100" value="70"><span id="micVolumeNow" style="flex:none;min-width:4.6ch;text-align:right" aria-hidden="true">70%</span></label>
+<label class="row"><span style="flex:none">Voice volume</span><input id="micVolume" type="range" min="0" max="300" value="100"><span id="micVolumeNow" style="flex:none;min-width:4.6ch;text-align:right" aria-hidden="true">100%</span></label>
 <div class="row"><button id="micMute" aria-pressed="false">Mute</button><button id="micStop">Turn off</button></div>
 <p><small>If you hear a howl, lower the volume or move away from the speakers. Keep this page open.</small></p></div>
 </section>
@@ -286,6 +286,25 @@ function showMic(){
   el('micStart').hidden=!!mic;el('micOn').hidden=!on
   if(isSecureContext)el('micStart').textContent='Start microphone'
 }
+// Phones change the voice for calls. Singing needs it as it is, so that is tried first. But some phones then give only silence:
+// after a few seconds without any sound the next way is tried.
+const RAW={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}
+const MIC_WAYS=[RAW,{...RAW,autoGainControl:true},true], SILENCE=.00005, PATIENCE=4000
+async function openMic(mine){
+  mine.stream?.getTracks().forEach(t=>{t.onended=null;t.stop()}) // a phone opens its microphone only once
+  const stream=await navigator.mediaDevices.getUserMedia({audio:MIC_WAYS[mine.way]}), track=stream.getAudioTracks()[0]
+  if(mic!==mine)return stream.getTracks().forEach(t=>t.stop())
+  mine.stream=stream
+  track.onended=()=>micStop('The phone stopped the microphone.',mine)
+  track.enabled=!mine.muted
+  try{track.contentHint='music'}catch{}
+  mine.source?.disconnect()
+  mine.source=mine.sound.createMediaStreamSource(stream)
+  mine.source.connect(mine.meter)
+  mine.loudest=0;mine.checked=Date.now()
+  await mine.sender?.replaceTrack(track)
+  return track
+}
 async function micStart(){
   if(!isSecureContext||!navigator.mediaDevices){
     const address='https://'+location.hostname+':'+(Number(location.port)+1)+'/'
@@ -295,18 +314,19 @@ async function micStart(){
     return
   }
   if(!me){showName(true);el('nameMsg').textContent='Type your name first, then start the microphone.';el('name').focus();return}
-  const mine=mic={}
+  const mine=mic={way:0,sound:new AudioContext()} // made during the tap, or the phone may keep it asleep
+  mine.sound.resume().catch(()=>{})
+  mine.meter=mine.sound.createAnalyser()
   showMic();micSay('Connecting…')
   try{
-    // Phones change the voice for calls. Singing needs it as it is.
-    mine.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})
-    const track=mine.stream.getAudioTracks()[0], pc=mine.pc=new RTCPeerConnection()
-    track.onended=()=>micStop('The phone stopped the microphone.',mine)
-    try{track.contentHint='music'}catch{}
-    pc.addTrack(track,mine.stream)
+    const track=await openMic(mine)
+    if(!track)return
+    const pc=mine.pc=new RTCPeerConnection()
+    mine.sender=pc.addTrack(track,mine.stream)
     pc.onconnectionstatechange=()=>{
       if(pc.connectionState==='connected'&&mic===mine){
-        mine.on=true;mine.since=Date.now()
+        if(mine.on)return // back after a short break
+        mine.on=true;mine.since=mine.checked=Date.now();mine.loudest=0
         showMic();micSay('Microphone on. Sing!')
         send('micvol '+phone+' '+el('micVolume').value);showLevel(mine)
       }
@@ -338,15 +358,25 @@ function micStop(text,which=mic){
   showMic();micSay(text)
 }
 function showLevel(mine){
-  const ctx=mine.sound=new AudioContext(), meter=ctx.createAnalyser(), wave=new Float32Array(1024)
-  ctx.createMediaStreamSource(mine.stream).connect(meter)
+  const wave=new Float32Array(1024)
   const draw=()=>{
     if(mic!==mine)return
-    meter.getFloatTimeDomainData(wave)
+    if(mine.sound.state!=='running')mine.sound.resume().catch(()=>{})
+    mine.meter.getFloatTimeDomainData(wave)
     el('micLevel').value=meterLevel(wave)
+    mine.loudest=Math.max(mine.loudest,loudness(wave))
+    if(mine.muted||mine.sound.state!=='running'){mine.checked=Date.now();mine.loudest=0}
+    else if(mine.loudest>SILENCE){if(mine.quiet){mine.quiet=false;micSay('Microphone on. Sing!')}}
+    else if(!mine.quiet&&Date.now()-mine.checked>PATIENCE)noSound(mine)
     setTimeout(draw,80)
   }
   draw()
+}
+function noSound(mine){
+  mine.checked=Infinity
+  if(++mine.way<MIC_WAYS.length)return openMic(mine).catch(()=>micStop('The microphone could not start. Try again.',mine))
+  mine.quiet=true
+  micSay('This phone sends no sound. Close other apps that use the microphone, such as a call or a recorder, and check that the microphone is not switched off in the settings of the phone.')
 }
 // Kantahanan turned this microphone off, or was opened again.
 function checkMic(mics){if(mic?.on&&mics&&!mics.includes(phone)&&Date.now()-mic.since>4000)micStop('Kantahanan turned this microphone off.')}
@@ -355,12 +385,12 @@ el('micStop').onclick=()=>micStop('Microphone off.')
 el('micMute').onclick=()=>{
   const track=mic?.stream?.getAudioTracks()[0]
   if(!track)return
-  track.enabled=!track.enabled
+  track.enabled=!track.enabled;mic.muted=!track.enabled
   el('micMute').setAttribute('aria-pressed',String(!track.enabled));el('micMute').textContent=track.enabled?'Mute':'Muted'
   micSay(track.enabled?'Microphone on. Sing!':'Muted. Press the button again to sing.')
 }
 el('micVolume').oninput=()=>{el('micVolumeNow').textContent=el('micVolume').value+'%'}
-{const v=Number(recall('micVolume')??70);if(v>=0&&v<=100){el('micVolume').value=v;el('micVolumeNow').textContent=v+'%'}} // as last time
+{const v=Number(recall('micVolume')??100);if(v>=0&&v<=300){el('micVolume').value=v;el('micVolumeNow').textContent=v+'%'}} // as last time
 el('micVolume').onchange=()=>{remember('micVolume',el('micVolume').value);send('micvol '+phone+' '+el('micVolume').value)}
 addEventListener('pagehide',()=>micStop('Microphone off.'))
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&mic?.on)try{mic.awake=await navigator.wakeLock.request('screen')}catch{}})

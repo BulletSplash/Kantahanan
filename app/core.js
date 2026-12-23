@@ -515,7 +515,7 @@ function qrCode(text){
 // ---------- Hearing a note (the YIN method) ----------
 const QUIET_VOICE=.003 // softer than this is silence
 const loudness=buf=>{let power=0;for(const v of buf)power+=v*v;return Math.sqrt(power/buf.length)}
-const meterLevel=buf=>Math.min(1,4*loudness(buf)) // for the bar beside a microphone
+const meterLevel=buf=>Math.min(1,2*Math.sqrt(loudness(buf))) // for the bar beside a microphone; soft voices must move it too
 // Removes hiss and breath above the notes, so that the wave repeats more clearly.
 function softened(buf,rate){
   const keep=Math.exp(-2*Math.PI*1000/rate), out=new Float32Array(buf.length)
