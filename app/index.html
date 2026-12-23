@@ -450,6 +450,9 @@ html:not(.tv) footer button{min-height:34px;padding:5px 12px;font-size:14px}
 <p id="voiceNote"></p>
 <h3>Scoring</h3>
 <label for="strictness">Scoring difficulty</label><select id="strictness"></select>
+<div id="folderBox" hidden><h3>App folder</h3>
+<button id="openFolder" style="margin-top:10px">Open the app folder</button>
+<p id="folderNote" role="status">Shows the files of Kantahanan in Windows. Do not move or delete them.</p></div>
 <div class="row"><button class="primary" id="lookClose">Done</button><button id="lookReset">Reset everything</button></div>
 <p class="made"><small>Kantahanan was made by <b>Lawrence Blasco and Mesias Buenafe</b>.</small></p>
 <p><a class="kofi" href="https://ko-fi.com/lawrenceblasco" target="_blank" rel="noopener"><img src="kofi.png" alt="">Support me on Ko-fi</a></p>
@@ -1039,7 +1042,7 @@ async function findDevices(){
   box.value=now?now.value:''
   await useSpeaker()
 }
-// Music and phone voices. Kanta.exe plays your own voice and gets the name of the speaker in updateVoice.
+// Music and phone voices. Kantahanan.exe plays your own voice and gets the name of the speaker in updateVoice.
 async function useSpeaker(){
   const id=chosen(speakers,sounds.speaker)?.value||''
   for(const player of [audio,sound])if(player?.setSinkId&&(player.sinkId||'')!==id)try{await player.setSinkId(id)}catch{message('This speaker cannot be used. Choose another one in Settings.')}
@@ -1087,7 +1090,7 @@ async function micOn(){
   }finally{micBusy=false}
 }
 // ---------- Hear myself ----------
-// On a PC, Kanta.exe plays your voice itself, because that is much quicker than the browser (windows/Voice.cs).
+// On a PC, Kantahanan.exe plays your voice itself, because that is much quicker than the browser (windows/Voice.cs).
 // Elsewhere, or if that fails, the browser does it with voice.js.
 const VOICES={natural:'Natural',studio:'Studio',echo:'Karaoke echo',hall:'Concert hall',warm:'Warm',bright:'Bright',radio:'Old radio'}
 const QUIET=['Off','Low','Medium','High']
@@ -1477,8 +1480,13 @@ async function forgetFreeSongs(){
 // The songbook is one pack file of MIDI songs that comes with the installed app. The list stays in memory.
 // Only songs you change (favorite, key, score and so on) are saved, under an id below zero.
 async function addSongbook(){
-  let names
-  try{const r=await fetch('songs/midi.json');if(!r.ok)return;names=await r.json()}catch{return}
+  let names=[]
+  try{const r=await fetch('songs/midi.json');if(r.ok)names=await r.json()}catch{}
+  // Songs of a songbook that is not here cannot play, so they are not shown. What is saved about them stays for when it returns.
+  const here=new Set(names.map(name=>-Number(songbookName(name)?.digits))), all=songs.length
+  songs=songs.filter(s=>s.included!=='midi'||here.has(s.id))
+  if(songs.length<all)refresh()
+  if(!names.length)return
   const language=new Map
   try{const r=await fetch('songs/languages.json');if(r.ok)for(const [g,list] of Object.entries(await r.json()))for(const digits of list)language.set(-Number(digits),g)}catch{}
   for(const s of songs)if(s.id<0)s.language=language.get(s.id)||''
@@ -2214,6 +2222,10 @@ fillMenu(el('breaks'),Object.entries(BREAKS))
 fillMenu(el('turns'),Object.entries(TURNS))
 el('look').onclick=()=>el('lookBox').showModal()
 el('lookClose').onclick=()=>el('lookBox').close()
+el('openFolder').onclick=async()=>{
+  const note=text=>{el('folderNote').textContent=text}
+  try{await api('folder','');note('The folder is open. If you do not see it, look in the taskbar.')}catch{note('Windows could not open the folder.')}
+}
 el('lookReset').onclick=()=>{setLook({...NORMAL});removeBackgrounds();setSounds({speaker:null});render();findDevices().then(updateVoice);showSongs()}
 el('strictness').onchange=()=>{setLook({scoring:el('strictness').value});showSongs()}
 el('voice').onchange=()=>{setLook({voice:el('voice').value});updateVoice()}
@@ -2393,6 +2405,7 @@ async function start(){
   try{
     const info=await api('info')
     host=info.app
+    el('folderBox').hidden=host!=='windows'
     el('scan').hidden=host==='android' // Android apps can choose files, but not whole folders
     if(host==='android')midiHelper().postMessage({warm:true}) // reads the instruments now, so that the first song starts sooner
     if(info.tv)document.head.append(make('script',{src:'tv.js'}))

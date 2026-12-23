@@ -13,14 +13,15 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Kantahanan Karaoke Setup")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.14.0.0")]
+[assembly: AssemblyVersion("3.15.1.0")]
 
 static class Setup
 {
     const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kanta";
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static readonly string Folder = Path.Combine(Local, @"Programs\Kanta");
-    static readonly string App = Path.Combine(Folder, "Kanta.exe"), Remover = Path.Combine(Folder, "Uninstall.exe");
+    static readonly string App = Path.Combine(Folder, "Kantahanan.exe"), Remover = Path.Combine(Folder, "Uninstall.exe");
+    static readonly string OldApp = Path.Combine(Folder, "Kanta.exe"); // its name before version 3.15.1
     static readonly string Songs = Path.Combine(Folder, "songs"); // the language list used for genres
     static readonly string Sounds = Path.Combine(Folder, "sounds"); // instruments for MIDI songs
     static readonly string Songbook = Path.Combine(Folder, "Kanta-Songbook.zip");
@@ -109,7 +110,7 @@ static class Setup
         FileStream me = File.OpenRead(Assembly.GetExecutingAssembly().Location);
         long book = SongbookLength(me);
         Directory.CreateDirectory(Folder);
-        using (Stream from = Assembly.GetExecutingAssembly().GetManifestResourceStream("Kanta.exe"))
+        using (Stream from = Assembly.GetExecutingAssembly().GetManifestResourceStream("Kantahanan.exe"))
         using (Stream to = File.Create(App)) from.CopyTo(to);
         if (Directory.Exists(Songs)) Directory.Delete(Songs, true);
         if (Directory.Exists(Sounds)) Directory.Delete(Sounds, true);
@@ -132,11 +133,12 @@ static class Setup
         Link(MenuLink, App, "Kantahanan Karaoke");
         Link(DeskLink, App, "Kantahanan Karaoke");
         foreach (string old in OldLinks) File.Delete(old);
+        File.Delete(OldApp); // the shortcuts open the new one now
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // Windows remembers icons, so ask it to read them again
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Key))
         {
             k.SetValue("DisplayName", "Kantahanan Karaoke");
-            k.SetValue("DisplayVersion", "3.14.0");
+            k.SetValue("DisplayVersion", "3.15.1");
             k.SetValue("Publisher", "Lawrence Blasco and Mesias Buenafe");
             k.SetValue("DisplayIcon", App);
             k.SetValue("InstallLocation", Folder);
@@ -157,6 +159,7 @@ static class Setup
         if (!quiet && Directory.Exists(Data) && MessageBox.Show("Also delete your Kantahanan library, playlists and scores?\n\nChoose No to keep them for next time. Your original song files are never touched.",
             "Kantahanan", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes) Directory.Delete(Data, true);
         File.Delete(App);
+        File.Delete(OldApp);
         File.Delete(Songbook);
         if (Directory.Exists(Songs)) Directory.Delete(Songs, true);
         if (Directory.Exists(Sounds)) Directory.Delete(Sounds, true);

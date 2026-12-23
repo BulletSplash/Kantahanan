@@ -1,5 +1,5 @@
 # Builds dist\Kantahanan-Setup.exe, one file with the app and all MIDI songs, using only tools included in Windows.
-# The build folder keeps the parts: Kanta.exe and the packed songbook, which the Android build uses too.
+# The build folder keeps the parts: Kantahanan.exe and the packed songbook, which the Android build uses too.
 # Run from the Kanta folder:  powershell -ExecutionPolicy Bypass -File windows\build.ps1
 # It also makes dist\Kantahanan-Portable, a folder that works without installing, for example on a USB drive.
 # Add -Out to put everything in another folder.
@@ -41,13 +41,13 @@ foreach ($i in $images) {
 foreach ($i in $images) { $w.Write([byte[]]$i.Bytes) }
 $w.Close()
 
-# Every file in app\ is stored inside Kanta.exe, along with the phone remote page.
+# Every file in app\ is stored inside Kantahanan.exe, along with the phone remote page.
 $files = Get-ChildItem $app -File | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
 $files += "/resource:$PSScriptRoot\remote.html,remote.html"
 $common = '/nologo', '/codepage:65001', '/target:winexe', '/optimize+', "/win32icon:$icon", '/r:System.Windows.Forms.dll', '/r:System.IO.Compression.dll', '/r:System.Security.dll'
 
-& $csc $common "/out:$parts\Kanta.exe" $files "$PSScriptRoot\Kanta.cs" "$PSScriptRoot\Voice.cs"
-if ($LASTEXITCODE) { throw 'Kanta.exe did not build.' }
+& $csc $common "/out:$parts\Kantahanan.exe" $files "$PSScriptRoot\Kanta.cs" "$PSScriptRoot\Voice.cs"
+if ($LASTEXITCODE) { throw 'Kantahanan.exe did not build.' }
 & $csc $common '/define:PORTABLE' "/out:$parts\Portable.exe" $files "$PSScriptRoot\Kanta.cs" "$PSScriptRoot\Voice.cs"
 if ($LASTEXITCODE) { throw 'The portable Kantahanan.exe did not build.' }
 $common += '/r:Microsoft.CSharp.dll', '/r:System.IO.Compression.FileSystem.dll'
@@ -76,7 +76,7 @@ if ($midi.Count) {
     $pdf = "/resource:$list,songbook.pdf"
 }
 if ($midi | Where-Object { $_.CreationTimeUtc -gt (Get-Item $list).LastWriteTimeUtc } | Select-Object -First 1) { Write-Warning 'Songs were added after the songbook PDF was made. Run: node make-songbook.cjs' }
-& $csc $common "/out:$parts\Setup.exe" "/resource:$parts\Kanta.exe,Kanta.exe" "/resource:$parts\Uninstall.exe,Uninstall.exe" "/resource:$zip,songs.zip" $pdf "$PSScriptRoot\Setup.cs"
+& $csc $common "/out:$parts\Setup.exe" "/resource:$parts\Kantahanan.exe,Kantahanan.exe" "/resource:$parts\Uninstall.exe,Uninstall.exe" "/resource:$zip,songs.zip" $pdf "$PSScriptRoot\Setup.cs"
 if ($LASTEXITCODE) { throw 'Kantahanan-Setup.exe did not build.' }
 # MIDI songs in the songs folder become the songbook. Packing takes a few minutes, so skip it when nothing changed.
 $book = Join-Path $parts 'Kanta-Songbook.zip'
@@ -103,16 +103,24 @@ try {
 } finally { $to.Dispose() }
 Move-Item "$setup.new" $setup -Force
 # The portable folder. Someone may have used it here, so replace only the program's own files and never Kantahanan-Data.
+$portable = Join-Path $final 'Kantahanan-Portable'
+New-Item -ItemType Directory -Force "$portable\songs", "$portable\sounds" | Out-Null
+Copy-Item "$parts\Portable.exe" "$portable\Kantahanan.exe" -Force
+Copy-Item (Join-Path $songs 'languages.json') "$portable\songs" -Force
+Copy-Item (Join-Path $root 'sounds\*') "$portable\sounds" -Force
+$about = [IO.File]::ReadAllText("$PSScriptRoot\portable.txt")
+if (!$midi.Count) { $about = $about -replace '- Kantahanan-Songbook\.pdf lists[^\r\n]*', "- No songs are included. Add your own under Library, Add songs, videos and`r`n  playlists." }
+[IO.File]::WriteAllText("$portable\READ ME.txt", ($about -replace '\r?\n', "`r`n"))
 if ($midi.Count) {
-    $portable = Join-Path $final 'Kantahanan-Portable'
-    New-Item -ItemType Directory -Force "$portable\songs", "$portable\sounds" | Out-Null
-    Copy-Item "$parts\Portable.exe" "$portable\Kantahanan.exe" -Force
-    Copy-Item (Join-Path $songs 'languages.json') "$portable\songs" -Force
-    Copy-Item (Join-Path $root 'sounds\*') "$portable\sounds" -Force
     Copy-Item $list $portable -Force
-    Copy-Item "$PSScriptRoot\portable.txt" "$portable\READ ME.txt" -Force
     $new = Get-Item $book; $there = Get-Item "$portable\Kanta-Songbook.zip" -ErrorAction SilentlyContinue
     if (!$there -or $there.Length -ne $new.Length -or $there.LastWriteTimeUtc -ne $new.LastWriteTimeUtc) { Copy-Item $book $portable -Force }
 }
+# For a release: the same folder in one file. It names each file, so that a library made by trying the folder never gets in.
+if ($Small) {
+    $names = @('Kantahanan.exe', 'READ ME.txt', 'songs\languages.json') + @(Get-ChildItem (Join-Path $root 'sounds') -File | ForEach-Object { "sounds\$($_.Name)" })
+    New-Pack (Join-Path $final 'Kantahanan-Portable.zip') @($names | ForEach-Object { @{ Path = "$portable\$_"; Name = "Kantahanan-Portable/$($_.Replace('\', '/'))" } }) 'Optimal'
+}
 Remove-Item "$parts\Portable.exe", $icon, $zip, "$parts\Uninstall.exe", "$parts\Setup.exe"
+if ($Out) { Remove-Item "$parts\Kantahanan.exe" } # it is inside the installer
 Get-Item $setup | Select-Object Name, Length

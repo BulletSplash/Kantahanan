@@ -79,7 +79,7 @@ Android 7 or newer is needed. On Windows, Kantahanan opens in its own window wit
 This repository holds the source code. **No karaoke songs are included**, so add your own.
 
 1. Download the code: press **Code**, then **Download ZIP**, and extract it.
-2. Put your MIDI karaoke files in the `songs` folder, named like `000001 - Title - Artist.mid`. The portable version needs at least one. To build without songs, see step 6.
+2. Put your MIDI karaoke files in the `songs` folder, named like `000001 - Title - Artist.mid`. To build without songs, see step 6.
 3. Open PowerShell in the extracted folder. Make the printable song list ([Node.js](https://nodejs.org) is needed for this), then build the Windows app:
    ```powershell
    node make-songbook.cjs

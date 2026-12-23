@@ -26,7 +26,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Kantahanan Karaoke")]
 [assembly: AssemblyProduct("Kantahanan Karaoke")]
 [assembly: AssemblyCompany("Lawrence Blasco and Mesias Buenafe")]
-[assembly: AssemblyVersion("3.14.0.0")]
+[assembly: AssemblyVersion("3.15.1.0")]
 
 static class Program
 {
@@ -104,10 +104,11 @@ static class Program
 #if PORTABLE
     static bool PortableReady()
     {
-        using (Stream book = OpenBeside("Kanta-Songbook.zip"))
-            if (book == null)
+        // The version without songs has no songbook, so look for the instruments, which every version has.
+        using (Stream sounds = OpenBeside("sounds/GeneralUser-GS.sf2"))
+            if (sounds == null)
             {
-                MessageBox.Show("The songs are missing. Copy the whole Kantahanan-Portable folder, not only this program. If it is inside a zip file, extract everything first.", "Kantahanan");
+                MessageBox.Show("Some files are missing. Copy the whole Kantahanan-Portable folder, not only this program. If it is inside a zip file, extract everything first.", "Kantahanan");
                 return false;
             }
         try
@@ -330,7 +331,7 @@ static class Program
         }
     }
 
-    // Instruments and the songbook are files beside Kanta.exe (or one folder up while developing). The rest is inside the .exe.
+    // Instruments and the songbook are files beside Kantahanan.exe (or one folder up while developing). The rest is inside the .exe.
     // Only these exact names are opened, so a request can never reach any other file on the PC.
     static Stream Open(string name)
     {
@@ -442,6 +443,7 @@ static class Program
         switch (r.Method + " " + r.Path)
         {
             case "GET /api/info": Json(s, "{\"app\":\"windows\"}"); break;
+            case "POST /api/folder": Process.Start(AppDomain.CurrentDomain.BaseDirectory); Json(s, "true"); break; // always this folder, never one that a page names
             case "GET /api/commands": Json(s, WaitForCommands()); break;
             case "POST /api/state": lock (Gate) playerState = r.Body; Json(s, "true"); break;
             case "POST /api/library": lock (Gate) { library = r.Body; libraryVersion++; } Json(s, "true"); break;

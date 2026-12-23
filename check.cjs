@@ -268,6 +268,13 @@ async function run(){
  ids.number.value='100007';ids.numberForm.onsubmit({preventDefault(){}});await ids.skip.onclick()
  assert.match(ids.song.textContent,/Buddy Holly/);assert.match(get('lineText'),/^la la/);assert.equal(get('notes.length'),24)
  ids.slower.onclick();await tick();assert.equal(get('memory.songs.get(-7).tempo'),95)
+ {
+  // Without the songbook its songs are not shown, but what is saved about them comes back with it
+  const before=get('songs'), real=context.fetch
+  context.before=[...before];context.fetch=async()=>({ok:false})
+  await get('addSongbook()');assert.ok(!get('songs').some(s=>s.id<0));assert.equal(get('songs.length'),before.length-1);assert.equal(get('memory.songs.get(-7).tempo'),95)
+  context.fetch=real;get('songs=before');await get('addSongbook()');assert.equal(get('songs.length'),before.length);assert.equal(get('songs.find(s=>s.id===-7).tempo'),95)
+ }
 
  // Genres
  const genres=(artist,title='',more={})=>[...get('genresOf')({title,artist,...more})].sort().join()
